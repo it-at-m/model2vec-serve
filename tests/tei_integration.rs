@@ -237,6 +237,12 @@ async fn per_model_embed_honors_normalize() {
         .path_identifier_for(state.registry.default_model_id())
         .unwrap()
         .to_string();
-    let normalized = embed_norm(&format!("/tei/{path_id}/embed"), Some(true)).await;
+    let uri = format!("/tei/{path_id}/embed");
+    let normalized = embed_norm(&uri, Some(true)).await;
     assert!((normalized - 1.0).abs() < 1e-2);
+    let raw = embed_norm(&uri, Some(false)).await;
+    assert!(
+        (normalized - raw).abs() > 1e-4,
+        "per-model endpoint should honor normalize=false ({raw}) vs true ({normalized})"
+    );
 }

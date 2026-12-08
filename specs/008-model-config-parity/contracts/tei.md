@@ -1,8 +1,11 @@
 # Contract: TEI Endpoints — `normalize` and Per-Model Metadata
 
 Applies to `/embed`, `/tei/{model_id}/embed`, `/info`, and
-`/tei/{model_id}/info` after feature `008-model-config-parity`. All changes
-are additive; requests that omit the new field behave exactly as before.
+`/tei/{model_id}/info` after feature `008-model-config-parity`. The `normalize`
+field is additive: requests that omit it keep the model's configured
+normalization, exactly as before. One intentional exception applies to
+truncation: when a model declares `max_length` and no operator override exists,
+requests truncate at that model limit even if `normalize` is omitted.
 
 ## `POST /embed` and `POST /tei/{model_id}/embed`
 
@@ -21,8 +24,8 @@ are additive; requests that omit the new field behave exactly as before.
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
-| inputs | string \| string[] \| token arrays | yes | — | Unchanged; same accepted shapes as today. |
-| normalize | boolean | no | model's configured default | `true` = L2-normalize the pooled sums; `false` = return the raw mean sums; `null`/absent = model's configured default. |
+| inputs | string \| string[] | yes | — | Unchanged; token arrays are not supported and return `400 Bad Request`. |
+| normalize | boolean | no | model's configured default | `true` = L2-normalize the pooled mean; `false` = return the unnormalized mean-pooled values; `null`/absent = model's configured default. |
 
 **Response** (unchanged shape):
 
@@ -36,7 +39,8 @@ are additive; requests that omit the new field behave exactly as before.
 ```
 
 Vectors are returned in input order. With `normalize: true` each vector has
-L2 norm ≈ 1.0; with `normalize: false` norms reflect the raw pooled sums.
+L2 norm ≈ 1.0; with `normalize: false` norms reflect the unnormalized
+mean-pooled values.
 
 ## `GET /info` and `GET /tei/{model_id}/info`
 

@@ -574,6 +574,21 @@ async fn tei_embed_accepts_normalize_null() {
 }
 
 #[tokio::test]
+async fn tei_embed_rejects_non_boolean_normalize() {
+    let app = test_app(None).await;
+    let (status, value) = post_embed(
+        app,
+        "/embed",
+        json!({"inputs": "hello", "normalize": "yes"}),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(value["error"], "invalid_request");
+    assert!(value["message"].is_string());
+}
+
+#[tokio::test]
 async fn tei_per_model_embed_accepts_normalize() {
     let (app, state) = test_app_with_state(None).await;
     let path_id = state
