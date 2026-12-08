@@ -114,6 +114,14 @@ starting points:
 | `minishlab/potion-base-8M` | ~31 MB | Superseded by `blink-8M` — kept for existing setups |
 | `minishlab/potion-multilingual-128M` | ~512 MB | Superseded by `blink-multilingual-64M` — kept for existing setups |
 
+> **Note**: embeddings from different models are **not interchangeable** —
+> Blink and Potion models produce vectors in different spaces (and often of
+> different dimensions), so vectors from one model cannot be compared with
+> vectors from another. Switching models requires re-embedding all documents
+> and rebuilding any vector indexes; existing indexes must keep using the
+> model that created them. This also applies to Docker Compose deployments
+> when the default model changes.
+
 Models load from the Hugging Face Hub at startup, or from a local path for
 air-gapped setups.
 
@@ -149,7 +157,7 @@ and tagging strategy.
 
 ## Docker Compose
 
-Run a local two-model stack (multilingual + code v2) with a persisted model
+Run a local two-model stack (multilingual + code) with a persisted model
 cache using the published image:
 
 ```bash
@@ -159,6 +167,14 @@ docker compose up -d
 The stack serves `minishlab/blink-multilingual-64M` (default) and
 `minishlab/blink-code-16M`. Models download once into `./models` and
 survive restarts. Customize via `.env` (see `.env.example`).
+
+> **Migration note (0.7.0)**: the default `MODEL` no longer includes
+> `minishlab/potion-code-16M-v2` (superseded by `minishlab/blink-code-16M`).
+> To keep serving it, set `MODEL=minishlab/blink-multilingual-64M,minishlab/potion-code-16M-v2`
+> (or your required model list) in `.env`. Clients calling
+> `/tei/potion-code-16M-v2/...` must retain that model setting or switch to
+> `/tei/blink-code-16M/...`; otherwise those requests fail with
+> `400 model_not_found`.
 
 See [docs/deployment/compose.md](docs/deployment/compose.md) for the full
 guide, including prerequisites, volume mounting, configuration, and
