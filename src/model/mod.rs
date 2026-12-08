@@ -5,7 +5,7 @@ pub mod embedding;
 use crate::config::resolve_max_input_length;
 use crate::errors::AppError;
 use embedding::EmbeddingModel;
-use std::{collections::HashMap, path::Path, sync::Arc};
+use std::{collections::HashMap, fmt, path::Path, sync::Arc};
 
 /// Metadata and a loaded model2vec instance for a single model.
 #[derive(Clone)]
@@ -25,6 +25,17 @@ pub struct LoadedModel {
     pub model: Arc<EmbeddingModel>,
 }
 
+impl fmt::Debug for LoadedModel {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("LoadedModel")
+            .field("model_id", &self.model_id)
+            .field("max_input_length", &self.max_input_length)
+            .field("embedding_dimension", &self.embedding_dimension)
+            .field("pooling", &self.pooling)
+            .finish_non_exhaustive()
+    }
+}
+
 impl LoadedModel {
     /// Create a new loaded model from a path or Hugging Face identifier.
     ///
@@ -33,7 +44,9 @@ impl LoadedModel {
     ///
     /// # Errors
     ///
-    /// Returns an error if the model cannot be loaded from the given path.
+    /// Returns an error if the model cannot be loaded from the given path, or
+    /// if the resolved `max_input_length` is zero (a zero token limit cannot
+    /// produce embeddings).
     pub fn load(path: &str, explicit_max_input_length: Option<usize>) -> anyhow::Result<Self> {
         let model_id = derive_model_id(path);
         let model = Arc::new(EmbeddingModel::load(path)?);
@@ -41,6 +54,11 @@ impl LoadedModel {
 
         let model_max = model.max_length();
         let max_input_length = resolve_max_input_length(explicit_max_input_length, model_max);
+        if max_input_length == 0 {
+            return Err(anyhow::anyhow!(
+                "model '{model_id}' resolved to max_input_length 0; a zero token limit cannot produce embeddings"
+            ));
+        }
         match (explicit_max_input_length, model_max) {
             (Some(explicit), Some(configured)) if configured != explicit => {
                 tracing::warn!(

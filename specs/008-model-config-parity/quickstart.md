@@ -91,7 +91,7 @@ Expected: a boolean matching the model's `config.json` `normalize` setting
 ```bash
 curl -s http://localhost:8080/v1/embeddings \
   -H 'Content-Type: application/json' \
-  -d '{"input": ["hello"], "model": "minishlab/blink-multilingual-64M"}' | jq '.data[0].embedding | length'
+  -d '{"input": ["hello"], "model": "model-256"}' | jq '.data[0].embedding | length'
 ```
 
 Expected: standard OpenAI response shape; no `normalize` field accepted or

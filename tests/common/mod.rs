@@ -201,18 +201,18 @@ pub fn alt_model_dir() -> String {
 /// Return a model directory copy whose `config.json` declares the given
 /// `max_length`.
 ///
-/// The directory name (`model-256` for `256`) differs from the fixture
-/// snapshot directory, so the derived model id is distinct. The temporary
-/// directory is converted to a plain path and left for the test process to
-/// clean up. The source model's own `max_length` entry (if any) is removed
-/// first so the declared value is the only source for the resolved limit.
-pub fn model_dir_with_max_length(max_length: usize) -> String {
+/// Returns the model path and the temporary directory backing it; callers
+/// keep the `TempDir` alive for the test's lifetime, and the directory is
+/// removed when the guard is dropped. The directory name (`model-256` for
+/// `256`) differs from the fixture snapshot directory, so the derived model
+/// id is distinct. The source model's own `max_length` entry (if any) is
+/// removed first so the declared value is the only source for the resolved
+/// limit.
+pub fn model_dir_with_max_length(max_length: usize) -> (String, TempDir) {
     let source = model_dir();
-    let dir = tempfile::tempdir()
-        .expect("failed to create temp dir")
-        .keep();
+    let dir = tempfile::tempdir().expect("failed to create temp dir");
     let dir_name = format!("model-{max_length}");
-    let copy_dir = dir.join(&dir_name);
+    let copy_dir = dir.path().join(&dir_name);
     std::fs::create_dir_all(&copy_dir).expect("failed to create model dir");
 
     for entry in std::fs::read_dir(&source).expect("failed to read model dir") {
@@ -243,7 +243,7 @@ pub fn model_dir_with_max_length(max_length: usize) -> String {
     )
     .expect("failed to write config.json");
 
-    copy_dir.to_string_lossy().to_string()
+    (copy_dir.to_string_lossy().to_string(), dir)
 }
 
 /// TLS certificate fixture: paths to a certificate/key pair plus the temporary

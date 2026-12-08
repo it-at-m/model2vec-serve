@@ -44,7 +44,7 @@ async fn embed_text(app: &axum::Router, path_id: &str, long_text: String) -> Vec
 
 #[test]
 fn fixture_declares_max_length_to_the_crate() {
-    let fixture = common::model_dir_with_max_length(256);
+    let (fixture, _temp_dir) = common::model_dir_with_max_length(256);
     let model =
         model2vec_rs::model::StaticModel::from_pretrained(&fixture, None, None, None).unwrap();
     assert_eq!(model.max_length(), Some(256));
@@ -52,7 +52,7 @@ fn fixture_declares_max_length_to_the_crate() {
 
 #[tokio::test]
 async fn per_model_max_input_length_resolves_from_config() {
-    let fixture = common::model_dir_with_max_length(256);
+    let (fixture, _temp_dir) = common::model_dir_with_max_length(256);
     let reference = common::alt_model_dir();
     let config = test_config_per_model(
         vec![fixture.clone(), reference.clone()],
@@ -96,7 +96,7 @@ async fn per_model_max_input_length_resolves_from_config() {
 
 #[tokio::test]
 async fn per_model_truncation_differences_are_visible() {
-    let fixture = common::model_dir_with_max_length(256);
+    let (fixture, _temp_dir) = common::model_dir_with_max_length(256);
     let reference = common::alt_model_dir();
     let config = test_config_per_model(
         vec![fixture.clone(), reference.clone()],
@@ -125,7 +125,7 @@ async fn per_model_truncation_differences_are_visible() {
 
 #[tokio::test]
 async fn unset_max_input_length_keeps_crate_default() {
-    let fixture = common::model_dir_with_max_length(256);
+    let (fixture, _temp_dir) = common::model_dir_with_max_length(256);
     let reference = common::alt_model_dir();
 
     // Explicit `MAX_INPUT_LENGTH` still overrides per-model values.
@@ -152,4 +152,26 @@ async fn unset_max_input_length_keeps_crate_default() {
     let body = response.into_body().collect().await.unwrap().to_bytes();
     let value: Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(value["max_input_length"], 128);
+}
+
+#[test]
+fn zero_max_length_is_rejected_at_model_load() {
+    let (fixture, _temp_dir) = common::model_dir_with_max_length(0);
+
+    // Without an override, the model-declared zero limit is rejected with an
+    // error naming the model and the limit.
+    let err = model2vec_serve::model::LoadedModel::load(&fixture, None).unwrap_err();
+    let message = err.to_string();
+    assert!(
+        message.contains("model-0"),
+        "error should name the model: {message}"
+    );
+    assert!(
+        message.contains("max_input_length 0"),
+        "error should name the limit: {message}"
+    );
+
+    // A positive explicit override still wins over the declared zero limit.
+    let loaded = model2vec_serve::model::LoadedModel::load(&fixture, Some(128)).unwrap();
+    assert_eq!(loaded.max_input_length, 128);
 }
