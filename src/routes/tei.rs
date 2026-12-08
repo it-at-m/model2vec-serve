@@ -6,8 +6,26 @@ use crate::{
     state::AppState,
     telemetry::RequestModelId,
 };
-use axum::{Extension, Json, extract::Path, extract::RawQuery, extract::State};
+use axum::{
+    Extension, Json,
+    extract::{Path, RawQuery, State, rejection::JsonRejection},
+};
 use std::sync::Arc;
+
+/// Unwrap the JSON body of a TEI embed request, converting an Axum
+/// [`JsonRejection`] (e.g. a wrong-typed `normalize` value) into the standard
+/// JSON error envelope before request handling proceeds.
+///
+/// # Errors
+///
+/// Returns [`AppError::BadRequest`] when the body cannot be deserialized into
+/// [`TeiEmbedRequest`].
+fn extract_tei_request(
+    request: Result<Json<TeiEmbedRequest>, JsonRejection>,
+) -> Result<TeiEmbedRequest, AppError> {
+    let Json(request) = request.map_err(|rejection| AppError::BadRequest(rejection.body_text()))?;
+    Ok(request)
+}
 
 /// Reject requests carrying the retired `model` query parameter.
 ///
@@ -82,8 +100,9 @@ pub async fn tei_embed(
     State(state): State<Arc<AppState>>,
     Extension(model_id_ext): Extension<RequestModelId>,
     RawQuery(raw_query): RawQuery,
-    Json(request): Json<TeiEmbedRequest>,
+    request: Result<Json<TeiEmbedRequest>, JsonRejection>,
 ) -> Result<Json<Vec<Vec<f32>>>, AppError> {
+    let request = extract_tei_request(request)?;
     reject_retired_model_qualifier(raw_query.as_deref())?;
     validate_tei_request(&state, &request)?;
 
@@ -134,8 +153,9 @@ pub async fn tei_per_model_embed(
     Extension(model_id_ext): Extension<RequestModelId>,
     Path(path_id): Path<String>,
     RawQuery(raw_query): RawQuery,
-    Json(request): Json<TeiEmbedRequest>,
+    request: Result<Json<TeiEmbedRequest>, JsonRejection>,
 ) -> Result<Json<Vec<Vec<f32>>>, AppError> {
+    let request = extract_tei_request(request)?;
     reject_retired_model_qualifier(raw_query.as_deref())?;
     validate_tei_request(&state, &request)?;
 
