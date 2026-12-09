@@ -46,6 +46,26 @@ fn parse_empty_cli_args_uses_default_model() {
 
 #[test]
 fn max_input_length_defaults_to_unset() {
+    // `Config::parse_from` consults the `MAX_INPUT_LENGTH` environment
+    // variable (clap env wiring), so the default can only be observed in a
+    // process where the variable is absent. Mutating the shared process
+    // environment is unsafe in edition 2024 and could race with parallel
+    // tests; instead, re-run this test in a child process with the variable
+    // removed.
+    if std::env::var_os("MAX_INPUT_LENGTH").is_some() {
+        let exe = std::env::current_exe().expect("current test executable");
+        let status = std::process::Command::new(exe)
+            .args(["--exact", "max_input_length_defaults_to_unset"])
+            .env_remove("MAX_INPUT_LENGTH")
+            .status()
+            .expect("failed to run test child process");
+        assert!(
+            status.success(),
+            "child test run with MAX_INPUT_LENGTH removed failed: {status}"
+        );
+        return;
+    }
+
     let config = Config::parse_from(Vec::<&str>::new());
 
     assert_eq!(config.max_input_length, None);

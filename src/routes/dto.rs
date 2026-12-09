@@ -120,7 +120,8 @@ pub struct TeiEmbedRequest {
     /// Whether to L2-normalize the returned embeddings.
     ///
     /// `None` (absent or `null`) keeps the model's configured normalization;
-    /// `true` forces L2 normalization, `false` returns the raw pooled sums.
+    /// `true` forces L2 normalization, `false` returns the unnormalized
+    /// mean-pooled values.
     #[serde(default)]
     #[schema(required = false, example = true)]
     pub normalize: Option<bool>,

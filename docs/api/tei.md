@@ -29,8 +29,8 @@ model. Takes no query parameters.
 
 `inputs` may be a single string or a list of strings. The optional `normalize`
 boolean controls L2 normalization for this request: `true` forces normalized
-embeddings, `false` returns the raw pooled sums, and omitting the field (or
-passing `null`) keeps the model's configured normalization.
+embeddings, `false` returns the unnormalized mean-pooled values, and omitting
+the field (or passing `null`) keeps the model's configured normalization.
 
 ### Response
 
@@ -51,7 +51,8 @@ same order.
 - Batch size must not exceed `--max-batch-size`.
 - Token arrays are not supported and return `400 Bad Request`.
 - The retired `model` query parameter is rejected with `400 invalid_request`.
-- `normalize` accepts any boolean or `null`; there is no error case for it.
+- `normalize` accepts any boolean or `null`; other types are rejected with
+  `400 invalid_request`.
 
 ## `GET /info`
 
@@ -151,6 +152,7 @@ Returns TEI info for exactly the model addressed by the path.
 | `400` | `invalid_request` | Invalid input, unsupported batch size, token-array input, or the retired `model` query parameter present |
 | `401` | `unauthorized` | Missing or invalid API key |
 | `404` | `not_found` | `{model_id}` path segment matches no loaded model |
+| `413` | `payload_too_large` | Request body exceeds the size limit |
 | `500` | `internal_error` | Inference failure |
 
 See [Errors](./errors.md) for the error body shape.

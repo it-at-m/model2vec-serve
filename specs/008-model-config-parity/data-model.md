@@ -54,7 +54,7 @@ resolve_max_input_length(explicit: Option<usize>, model_max: Option<usize>) -> u
 | Field | Type | Required | Change | Description |
 |-------|------|----------|--------|-------------|
 | inputs | `TeiInput` | yes | unchanged | Single string, string array, or pre-tokenized input. |
-| normalize | `Option<bool>` | no | **new** | `None`/absent/`null` = model's configured default; `true` = L2-normalize; `false` = raw sums. Applies to `/embed` and `/tei/{model_id}/embed`. |
+| normalize | `Option<bool>` | no | **new** | `None`/absent/`null` = model's configured default; `true` = L2-normalize; `false` = skip L2 normalization but still return the pooled mean over retained tokens (not raw sums). Applies to `/embed` and `/tei/{model_id}/embed`. |
 
 ### ModelInfo (src/routes/dto.rs)
 
