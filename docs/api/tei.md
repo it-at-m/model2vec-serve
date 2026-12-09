@@ -152,6 +152,7 @@ Returns TEI info for exactly the model addressed by the path.
 | `400` | `invalid_request` | Invalid input, unsupported batch size, token-array input, or the retired `model` query parameter present |
 | `401` | `unauthorized` | Missing or invalid API key |
 | `404` | `not_found` | `{model_id}` path segment matches no loaded model |
+| `413` | `payload_too_large` | Request body exceeds the size limit |
 | `500` | `internal_error` | Inference failure |
 
 See [Errors](./errors.md) for the error body shape.

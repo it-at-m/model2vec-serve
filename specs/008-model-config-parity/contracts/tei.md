@@ -68,7 +68,12 @@ mean-pooled values.
 
 ## Errors
 
-No new error codes. `normalize` accepts any boolean; `null` is treated as
-absent. Invalid `inputs` continues to return `400 Bad Request` with the
+`normalize` accepts any boolean; `null` is treated as absent. Invalid
+`normalize` values and invalid `inputs` return `400 Bad Request` with the
 standard error body (`{"error": "code", "message": "..."}`) as documented in
 the existing error contracts.
+
+A request body that exceeds the size limit keeps the buffering rejection
+status and returns `413 Payload Too Large` with the `payload_too_large` error
+code, so clients can distinguish a payload-size failure from a malformed
+request. The body limit itself remains enforced.
