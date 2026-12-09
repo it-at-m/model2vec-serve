@@ -255,11 +255,13 @@ container:
 docker compose pull && docker compose up -d
 ```
 
-> **Migration note (0.7.0)**: updating to an image ≥ 0.7.0 changes the default
-> `MODEL` to `minishlab/blink-multilingual-64M,minishlab/blink-code-16M` — it
-> no longer includes `minishlab/potion-code-16M-v2` (superseded by
-> `minishlab/blink-code-16M`). If you never set `MODEL`, requests to
-> `/tei/potion-code-16M-v2/...` now fail with `400 model_not_found`. To keep
+> **Migration note (0.7.0)**: the `docker-compose.yml` shipped in this release
+> changes the default `MODEL` to
+> `minishlab/blink-multilingual-64M,minishlab/blink-code-16M` — it no longer
+> includes `minishlab/potion-code-16M-v2` (superseded by
+> `minishlab/blink-code-16M`). The image version does not set this default: the
+> Compose file does, and `.env` overrides it. If you never set `MODEL`, requests
+> to `/tei/potion-code-16M-v2/...` now fail with `400 model_not_found`. To keep
 > serving it, set `MODEL=minishlab/blink-multilingual-64M,minishlab/potion-code-16M-v2`
 > (or your required model list) in `.env`, or switch clients to
 > `/tei/blink-code-16M/...`.
