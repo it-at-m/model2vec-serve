@@ -15,13 +15,16 @@ entity definitions: [data-model.md](./data-model.md).
 ```bash
 curl -s http://localhost:8080/v1/embeddings \
   -H 'Content-Type: application/json' \
-  -d '{"input": ["hello"], "model": "minishlab/blink-multilingual-64M"}' | jq '.data[0].embedding | length'
+  -d '{"input": ["hello"], "model": "minishlab/blink-multilingual-64M"}'
 ```
 
-Expected: standard OpenAI response shape, unchanged from before the feature.
-The response body must contain no reference to the header.
+Expected: the full standard OpenAI response body (`object`, `data`, `model`,
+`usage`). To verify unchanged behavior, send the same request to the previous
+service version, save both responses, and compare them (for example with
+`diff`): the response shape and values must be identical, and the body must
+contain no reference to the header.
 
-## 2. Header "on" forces unit norm (FR-003, SC-002)
+## 2. Header "true" forces unit norm (FR-003, SC-002)
 
 ```bash
 curl -s http://localhost:8080/v1/embeddings \
@@ -33,7 +36,7 @@ curl -s http://localhost:8080/v1/embeddings \
 
 Expected: norm ≈ 1.0 (tolerance ~1e-2), regardless of the model default.
 
-## 3. Header "off" returns raw pooled vectors (FR-003, SC-002)
+## 3. Header "false" returns raw pooled vectors (FR-003, SC-002)
 
 Same request with `-H 'X-Normalize: false'`.
 
@@ -44,7 +47,7 @@ the response shape stays identical. Repeating with mixed casing
 ## 4. Invalid values fail with the standard error (FR-004, SC-003)
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/v1/embeddings \
+curl -s -w '\nHTTP %{http_code}\n' http://localhost:8080/v1/embeddings \
   -H 'Content-Type: application/json' \
   -H 'X-Normalize: maybe' \
   -d '{"input": ["hello"]}'
@@ -57,7 +60,7 @@ Expected: `400` and the standard error body `{"error": "invalid_request",
 ## 5. Body errors take precedence (Edge Cases)
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/v1/embeddings \
+curl -s -w '\nHTTP %{http_code}\n' http://localhost:8080/v1/embeddings \
   -H 'Content-Type: application/json' \
   -H 'X-Normalize: maybe' \
   -d '{"input": []}'
@@ -69,14 +72,19 @@ error.
 ## 6. TEI endpoints ignore the header (FR-006)
 
 ```bash
-curl -s http://localhost:8080/embed \
+curl -s -w '\nHTTP %{http_code}\n' http://localhost:8080/embed \
   -H 'Content-Type: application/json' \
   -H 'X-Normalize: false' \
-  -d '{"inputs": ["hello"]}' | jq 'length'
+  -d '{"inputs": ["hello"]}'
+
+curl -s -w '\nHTTP %{http_code}\n' http://localhost:8080/embed \
+  -H 'Content-Type: application/json' \
+  -d '{"inputs": ["hello"]}'
 ```
 
-Expected: `200` with an embedding array — the header is silently ignored; the
-model's configured default normalization applies.
+Expected: both requests return `200` and otherwise identical full responses —
+the header is silently ignored; the model's configured default normalization
+applies.
 
 ## 7. Documentation discoverable (US3, SC-004)
 

@@ -394,10 +394,12 @@ async fn openapi_documents_normalize_header() {
     let params = value["paths"]["/v1/embeddings"]["post"]["parameters"]
         .as_array()
         .expect("embeddings POST should declare parameters");
-    assert!(
-        params
-            .iter()
-            .any(|p| p["name"] == "X-Normalize" && p["in"] == "header"),
-        "X-Normalize header parameter must be documented, params: {params:?}"
+    let normalize = params
+        .iter()
+        .find(|p| p["name"] == "X-Normalize" && p["in"] == "header")
+        .expect("X-Normalize header parameter must be documented");
+    assert_eq!(
+        normalize["required"], false,
+        "X-Normalize must be published as optional, param: {normalize:?}"
     );
 }

@@ -26,15 +26,15 @@ where OpenAI-compatible clients had no portable way to request raw (or forced
 normalized) embeddings, while keeping the documented JSON contract untouched.
 
 **Independent Test**: Send the same `/v1/embeddings` request twice, once with
-the normalization header set to "off" and once to "on", and verify the
+the normalization header set to "false" and once to "true", and verify the
 returned vectors differ in length (norm) as expected while the response JSON
 shape is identical.
 
 **Acceptance Scenarios**:
 
 1. **Given** a normal `/v1/embeddings` request without the header, **When** embeddings are produced, **Then** the response is byte-identical in shape and values to the pre-change service (model's configured default normalization).
-2. **Given** a request with the header set to "on", **When** embeddings are produced, **Then** each returned vector has a length (norm) of approximately 1.0 regardless of the model's configured default.
-3. **Given** a request with the header set to "off", **When** embeddings are produced, **Then** each returned vector is the raw mean-pooled embedding and its norm reflects the model's pooling output, even when the model's default is normalized.
+2. **Given** a request with the header set to "true", **When** embeddings are produced, **Then** each returned vector has a length (norm) of approximately 1.0 regardless of the model's configured default.
+3. **Given** a request with the header set to "false", **When** embeddings are produced, **Then** each returned vector is the raw mean-pooled embedding and its norm reflects the model's pooling output, even when the model's default is normalized.
 4. **Given** a `base64` `encoding_format` request with the header set, **When** embeddings are produced, **Then** the base64 payload encodes the correspondingly normalized or unnormalized vector.
 
 ### User Story 2 - Invalid Header Values Fail Clearly (Priority: P2)
@@ -47,7 +47,7 @@ get an actionable message instead of silently ignored input.
 debug; standard error handling keeps the API predictable.
 
 **Independent Test**: Send `/v1/embeddings` with the header set to a value
-that is neither "on" nor "off" and verify a `400` response with the standard
+that is neither "true" nor "false" and verify a `400` response with the standard
 error body shape.
 
 **Acceptance Scenarios**:
@@ -78,7 +78,7 @@ behavior, and an example.
 
 - The header is sent to endpoints other than `/v1/embeddings` (e.g. `/embed`, `/health`): unknown headers are ignored there; the header has effect only on the OpenAI embeddings endpoint.
 - The header is present but the request body is otherwise invalid (empty input, oversized batch): the existing body validation errors take precedence with their current status codes and messages.
-- The model's configured default is already "off": a request with "off" produces the same result as a request without the header for that model.
+- The model's configured default already disables normalization: a request with "false" produces the same result as a request without the header for that model.
 - Multiple normalization headers in one request: treated as invalid input (`400`), mirroring ambiguous-header handling elsewhere.
 
 ## Requirements *(mandatory)*
@@ -96,7 +96,7 @@ behavior, and an example.
 
 ### Key Entities *(include if data involved)*
 
-- **Embedding Request Headers**: an optional `X-Normalize` value attached by the client to an OpenAI embeddings request; three states (absent, "on", "off") plus invalid; no persistence.
+- **Embedding Request Headers**: an optional `X-Normalize` value attached by the client to an OpenAI embeddings request; three states (absent, "true", "false") plus invalid; no persistence.
 - **Embedding Response**: unchanged OpenAI embeddings response; the requested normalization affects only vector values, not shape or metadata.
 
 ## Success Criteria *(mandatory)*
@@ -104,7 +104,7 @@ behavior, and an example.
 ### Measurable Outcomes
 
 - **SC-001**: Requests without the header produce responses identical to the pre-change service (100% of automated regression checks pass unchanged).
-- **SC-002**: For the same input, a request with the header "on" yields vectors of norm ≈ 1.0 and a request with the header "off" yields a different norm, verified on at least one validation model.
+- **SC-002**: For the same input, a request with the header "true" yields vectors of norm ≈ 1.0 and a request with the header "false" yields a different norm, verified on at least one validation model.
 - **SC-003**: 100% of invalid header values tested (unrecognized strings, empty value, duplicated header) return `400` with the standard error body and no embeddings.
 - **SC-004**: The header is documented in both the API documentation page and the interactive docs, with zero open documentation gaps found in review.
 

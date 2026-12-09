@@ -89,7 +89,7 @@ fn parse_single_normalize_value(value: &str) -> Result<Option<bool>, String> {
     tag = "embeddings",
     params(
         (
-            "X-Normalize" = String,
+            "X-Normalize" = Option<String>,
             Header,
             description = "Service-specific extension: optional per-request normalization control. \
                            'true' forces L2-normalized embeddings, 'false' returns raw mean-pooled \
