@@ -44,7 +44,7 @@ of the OpenAI contract:
 | `X-Normalize` | (absent) | Model's configured normalization default — identical to the pre-extension behavior |
 | `X-Normalize` | `true` (case-insensitive) | Embeddings are L2-normalized; each vector has length ≈ 1.0 |
 | `X-Normalize` | `false` (case-insensitive) | Embeddings are the raw mean-pooled vectors |
-| anything else | — | `400 invalid_request` with the standard error body |
+| `X-Normalize` | any other value | `400 invalid_request` with the standard error body |
 
 Example:
 

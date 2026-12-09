@@ -24,7 +24,7 @@ responses.
 **Validation rules** (from spec FR-004 and research decisions):
 
 - Exactly zero or one `X-Normalize` value per request; more than one → `400`.
-- Value must equal `true` or `false` case-insensitively; HTTP does not trim header values, so recognized spellings are the exact strings `true` and `false` in any letter case (with no surrounding whitespace).
+- The parsed value must equal `true` or `false` case-insensitively; HTTP field parsing removes surrounding whitespace (OWS) from the field value before the service parses it, so wire values with padding are accepted and the parser only sees the trimmed spelling.
 - Validation runs **after** body validation: a request invalid in both respects surfaces the body error.
 
 ### Embedding Response (unchanged)
