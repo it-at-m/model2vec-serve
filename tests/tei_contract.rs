@@ -522,13 +522,17 @@ async fn tei_per_model_info_matches_root_info_for_default() {
 // `normalize` request field (spec 008, contracts/tei.md).
 
 async fn post_embed(app: axum::Router, uri: &str, body: Value) -> (StatusCode, Value) {
+    post_embed_raw(app, uri, body.to_string()).await
+}
+
+async fn post_embed_raw(app: axum::Router, uri: &str, body: String) -> (StatusCode, Value) {
     let response = app
         .oneshot(
             Request::builder()
                 .method("POST")
                 .uri(uri)
                 .header("Content-Type", "application/json")
-                .body(Body::from(body.to_string()))
+                .body(Body::from(body))
                 .unwrap(),
         )
         .await
@@ -605,6 +609,35 @@ async fn tei_per_model_embed_accepts_normalize() {
 
     assert_eq!(status, StatusCode::OK);
     assert!(value.is_array());
+}
+
+// Oversized request bodies keep the buffering rejection status
+// (`413 payload_too_large`) instead of the blanket `400 invalid_request`.
+
+#[tokio::test]
+async fn tei_embed_rejects_oversized_body_with_413() {
+    let app = test_app(None).await;
+    let (status, value) = post_embed_raw(app, "/embed", "a".repeat(3_000_000)).await;
+
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+    assert_eq!(value["error"], "payload_too_large");
+    assert!(value["message"].is_string());
+}
+
+#[tokio::test]
+async fn tei_per_model_embed_rejects_oversized_body_with_413() {
+    let (app, state) = test_app_with_state(None).await;
+    let path_id = state
+        .registry
+        .path_identifier_for(state.registry.default_model_id())
+        .unwrap()
+        .to_string();
+    let (status, value) =
+        post_embed_raw(app, &format!("/tei/{path_id}/embed"), "a".repeat(3_000_000)).await;
+
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+    assert_eq!(value["error"], "payload_too_large");
+    assert!(value["message"].is_string());
 }
 
 // `/info` normalization metadata (spec 008, contracts/tei.md).

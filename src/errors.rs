@@ -15,6 +15,10 @@ pub enum AppError {
     #[error("invalid request: {0}")]
     BadRequest(String),
 
+    /// The request body exceeded the size limit.
+    #[error("payload too large: {0}")]
+    PayloadTooLarge(String),
+
     /// Authentication failed or was missing.
     #[error("unauthorized")]
     Unauthorized,
@@ -47,6 +51,7 @@ impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let (status, error_code) = match &self {
             AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, "invalid_request"),
+            AppError::PayloadTooLarge(_) => (StatusCode::PAYLOAD_TOO_LARGE, "payload_too_large"),
             AppError::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized"),
             AppError::ModelNotFound(_) => (StatusCode::BAD_REQUEST, "model_not_found"),
             AppError::ModelRouteNotFound(_) => (StatusCode::NOT_FOUND, "not_found"),

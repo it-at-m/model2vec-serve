@@ -9,21 +9,37 @@ use crate::{
 use axum::{
     Extension, Json,
     extract::{Path, RawQuery, State, rejection::JsonRejection},
+    http::StatusCode,
 };
 use std::sync::Arc;
 
 /// Unwrap the JSON body of a TEI embed request, converting an Axum
-/// [`JsonRejection`] (e.g. a wrong-typed `normalize` value) into the standard
-/// JSON error envelope before request handling proceeds.
+/// [`JsonRejection`] into the standard JSON error envelope before request
+/// handling proceeds.
+///
+/// The buffering rejection keeps its own status: a body that exceeds the
+/// request size limit is still reported as `413 Payload Too Large` instead of
+/// the blanket `400 invalid_request`, so clients can distinguish a
+/// payload-size failure from a malformed request. Every other rejection
+/// (e.g. a wrong-typed `normalize` value) maps to `400 invalid_request`.
 ///
 /// # Errors
 ///
-/// Returns [`AppError::BadRequest`] when the body cannot be deserialized into
-/// [`TeiEmbedRequest`].
+/// Returns [`AppError::PayloadTooLarge`] when the body exceeds the request
+/// size limit and [`AppError::BadRequest`] when the body cannot be
+/// deserialized into [`TeiEmbedRequest`].
 fn extract_tei_request(
     request: Result<Json<TeiEmbedRequest>, JsonRejection>,
 ) -> Result<TeiEmbedRequest, AppError> {
-    let Json(request) = request.map_err(|rejection| AppError::BadRequest(rejection.body_text()))?;
+    let Json(request) = request.map_err(|rejection| match rejection {
+        // Preserve the buffering rejection status (413 for an oversized body).
+        JsonRejection::BytesRejection(rejection)
+            if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE =>
+        {
+            AppError::PayloadTooLarge(rejection.body_text())
+        }
+        rejection => AppError::BadRequest(rejection.body_text()),
+    })?;
     Ok(request)
 }
 
@@ -81,9 +97,10 @@ fn validate_tei_request(state: &AppState, request: &TeiEmbedRequest) -> Result<(
 ///
 /// # Errors
 ///
-/// Returns `AppError::BadRequest` for invalid input, `AppError::Unauthorized`
-/// when authentication is enabled and fails, or `AppError::Internal` if model
-/// inference fails.
+/// Returns `AppError::BadRequest` for invalid input,
+/// `AppError::PayloadTooLarge` when the body exceeds the size limit,
+/// `AppError::Unauthorized` when authentication is enabled and fails, or
+/// `AppError::Internal` if model inference fails.
 #[utoipa::path(
     post,
     path = "/embed",
@@ -93,6 +110,7 @@ fn validate_tei_request(state: &AppState, request: &TeiEmbedRequest) -> Result<(
         (status = 200, description = "Embeddings generated", body = Vec<Vec<f32>>),
         (status = 400, description = "Invalid request or retired model qualifier", body = ErrorResponse),
         (status = 401, description = "Unauthorized", body = ErrorResponse),
+        (status = 413, description = "Request body exceeds the size limit", body = ErrorResponse),
         (status = 500, description = "Model inference error", body = ErrorResponse)
     )
 )]
@@ -130,6 +148,7 @@ pub async fn tei_embed(
 ///
 /// Returns `AppError::ModelRouteNotFound` when no loaded model matches the
 /// path identifier, `AppError::BadRequest` for invalid input,
+/// `AppError::PayloadTooLarge` when the body exceeds the size limit,
 /// `AppError::Unauthorized` when authentication is enabled and fails, or
 /// `AppError::Internal` if model inference fails.
 #[utoipa::path(
@@ -145,6 +164,7 @@ pub async fn tei_embed(
         (status = 400, description = "Invalid request or retired model qualifier", body = ErrorResponse),
         (status = 401, description = "Unauthorized", body = ErrorResponse),
         (status = 404, description = "Unknown model path", body = ErrorResponse),
+        (status = 413, description = "Request body exceeds the size limit", body = ErrorResponse),
         (status = 500, description = "Model inference error", body = ErrorResponse)
     )
 )]
