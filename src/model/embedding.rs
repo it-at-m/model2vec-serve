@@ -12,12 +12,15 @@ pub struct EmbeddingModel {
 impl EmbeddingModel {
     /// Load a model from a Hugging Face id or a local path.
     ///
+    /// The embedding dimension is taken directly from the model metadata via
+    /// `StaticModel::dim()`; no probe inference is performed.
+    ///
     /// # Errors
     ///
     /// Returns an error if the model files cannot be found or parsed.
     pub fn load(path: &str) -> anyhow::Result<Self> {
         let inner = StaticModel::from_pretrained(path, None, None, None)?;
-        let dimension = inner.encode_single("hello").len();
+        let dimension = inner.dim();
 
         Ok(Self { inner, dimension })
     }
@@ -49,6 +52,12 @@ impl EmbeddingModel {
     /// # Panics
     ///
     /// Never panics; returns an empty vector only if the input is empty.
+    ///
+    /// Internally this delegates to the flat encoding API, which returns one
+    /// row-major buffer for all inputs; the buffer is then split into
+    /// per-input rows. `batch_size` is kept in the signature for callers, but
+    /// the flat API processes all inputs in a single call — batching at this
+    /// layer remains the callers' concern.
     #[must_use]
     pub fn encode(
         &self,
@@ -57,12 +66,18 @@ impl EmbeddingModel {
         batch_size: usize,
         normalize: Option<bool>,
     ) -> Vec<Vec<f32>> {
+        let _ = batch_size;
         if inputs.is_empty() {
             return Vec::new();
         }
 
-        self.inner
-            .encode_with_args(inputs, Some(max_length), batch_size, normalize)
+        let flat = self
+            .inner
+            .encode_flat_with_args(inputs, Some(max_length), normalize);
+
+        flat.chunks_exact(self.dimension)
+            .map(<[f32]>::to_vec)
+            .collect()
     }
 
     /// Encode a single input string.
