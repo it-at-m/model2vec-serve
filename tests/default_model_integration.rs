@@ -108,6 +108,7 @@ async fn root_endpoints_remain_available_in_multi_model_deployment() {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 

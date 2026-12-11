@@ -184,6 +184,7 @@ are never injected into the container as empty strings.
 | `MODEL_ALIAS` | service | *(unset)* | `KEY=ALIAS` pairs for `/tei/{model_id}/...` paths |
 | `MAX_BATCH_SIZE` | service | `256` (service default) | Max inputs per request |
 | `MAX_INPUT_LENGTH` | service | *(unset → per model)* | Max tokens per input; when set it overrides every model, when unset each model uses its own `config.json` `max_length` (fallback `512`) |
+| `QUANTIZE_INT8` | service | `false` (service default) | Quantize model embeddings to int8 at load time; about 4x less memory, outputs close to but not bit-identical with full precision |
 | `LOG_LEVEL` | service | `info` (service default) | Log verbosity |
 | `REQUEST_TIMEOUT_SECONDS` | service | `30` (service default) | Per-request timeout |
 

@@ -73,6 +73,15 @@ pub struct Config {
     #[arg(long, env = "MAX_INPUT_LENGTH")]
     pub max_input_length: Option<usize>,
 
+    /// Quantize model embeddings to int8 at load time.
+    ///
+    /// Cuts in-memory model size by roughly 4x at the cost of small
+    /// numerical deviations: outputs are close to, but not bit-identical
+    /// with, full-precision (f32) embeddings. Models that are already
+    /// int8 are loaded unchanged.
+    #[arg(long = "quantize-int8", default_value_t = false, env = "QUANTIZE_INT8")]
+    pub quantize_int8: bool,
+
     /// Log level (e.g., trace, debug, info, warn, error).
     #[arg(long, default_value = "info", env = "LOG_LEVEL")]
     pub log_level: String,

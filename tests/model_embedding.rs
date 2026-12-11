@@ -13,7 +13,7 @@ use model2vec_serve::model::embedding::EmbeddingModel;
 /// report the dimension from model metadata without any probe inference.
 #[test]
 fn load_reports_metadata_dimension() {
-    let model = EmbeddingModel::load(&model_dir()).unwrap();
+    let model = EmbeddingModel::load(&model_dir(), false).unwrap();
     assert_eq!(model.dimension(), 64);
 }
 
@@ -22,7 +22,7 @@ fn load_reports_metadata_dimension() {
 /// produces identical values.
 #[test]
 fn batch_encode_matches_single_encode() {
-    let model = EmbeddingModel::load(&model_dir()).unwrap();
+    let model = EmbeddingModel::load(&model_dir(), false).unwrap();
     let inputs: Vec<String> = vec![
         "hello world".to_string(),
         "the quick brown fox jumps over the lazy dog".to_string(),
@@ -42,7 +42,7 @@ fn batch_encode_matches_single_encode() {
 /// when the flat buffer must be split across many inputs.
 #[test]
 fn batch_encode_rows_have_model_dimension() {
-    let model = EmbeddingModel::load(&model_dir()).unwrap();
+    let model = EmbeddingModel::load(&model_dir(), false).unwrap();
     let inputs: Vec<String> = (0..7).map(|i| format!("input number {i}")).collect();
 
     let batched = model.encode(&inputs, 512, inputs.len(), None);
@@ -53,7 +53,7 @@ fn batch_encode_rows_have_model_dimension() {
 /// An empty input list yields an empty result without touching the model.
 #[test]
 fn encode_empty_input_is_empty() {
-    let model = EmbeddingModel::load(&model_dir()).unwrap();
+    let model = EmbeddingModel::load(&model_dir(), false).unwrap();
     let inputs: Vec<String> = Vec::new();
     assert_eq!(model.encode(&inputs, 512, 1, None), Vec::<Vec<f32>>::new());
 }

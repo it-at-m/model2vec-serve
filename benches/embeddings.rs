@@ -35,7 +35,7 @@ fn model_dir() -> String {
 }
 
 fn bench_embeddings(c: &mut Criterion) {
-    let model = EmbeddingModel::load(&model_dir()).expect("failed to load model");
+    let model = EmbeddingModel::load(&model_dir(), false).expect("failed to load model");
     let inputs: Vec<String> = (0..64)
         .map(|i| format!("this is sentence number {i}"))
         .collect();
@@ -54,6 +54,7 @@ fn bench_embeddings(c: &mut Criterion) {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
     let state = AppState::new(config, Arc::new(telemetry::init_metrics()))
