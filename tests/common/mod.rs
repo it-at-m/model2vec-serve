@@ -59,6 +59,7 @@ pub fn test_config(api_key: Option<String>) -> Config {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     }
 }
@@ -89,6 +90,7 @@ pub fn test_config_with_models(
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     }
 }
@@ -114,6 +116,7 @@ pub fn test_config_with_aliases(
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     }
 }
@@ -138,6 +141,7 @@ pub fn test_config_per_model(
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     }
 }

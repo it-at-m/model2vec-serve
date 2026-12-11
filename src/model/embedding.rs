@@ -12,11 +12,21 @@ pub struct EmbeddingModel {
 impl EmbeddingModel {
     /// Load a model from a Hugging Face id or a local path.
     ///
+    /// When `quantize_int8` is set, the f32 embedding table is quantized to
+    /// int8 right after loading (`~4x` less memory; token weights are folded
+    /// into the rows). The shape is preserved, so the detected dimension is
+    /// unaffected. Models that are already int8 are returned unchanged.
+    ///
     /// # Errors
     ///
     /// Returns an error if the model files cannot be found or parsed.
-    pub fn load(path: &str) -> anyhow::Result<Self> {
+    pub fn load(path: &str, quantize_int8: bool) -> anyhow::Result<Self> {
         let inner = StaticModel::from_pretrained(path, None, None, None)?;
+        let inner = if quantize_int8 {
+            inner.quantize_int8()
+        } else {
+            inner
+        };
         let dimension = inner.encode_single("hello").len();
 
         Ok(Self { inner, dimension })

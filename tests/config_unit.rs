@@ -26,6 +26,7 @@ fn default_values_are_reasonable() {
         log_level: "info".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
@@ -93,6 +94,7 @@ fn zero_max_input_length_is_rejected() {
         log_level: "info".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
@@ -115,6 +117,7 @@ fn positive_max_input_length_passes_validation() {
         log_level: "info".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
@@ -347,5 +350,47 @@ fn tls_flags_declare_env_aliases() {
     assert_eq!(
         key_arg.get_env().map(std::ffi::OsStr::to_string_lossy),
         Some(std::borrow::Cow::Borrowed("TLS_KEY"))
+    );
+}
+
+// int8 quantization flag parsing (feature B).
+
+#[test]
+fn quantize_int8_defaults_to_disabled() {
+    let config = Config::parse_from(Vec::<&str>::new());
+
+    assert!(!config.quantize_int8);
+}
+
+#[test]
+fn parse_quantize_int8_flag() {
+    let config = Config::parse_from(["model2vec-serve", "--quantize-int8"]);
+
+    assert!(config.quantize_int8);
+}
+
+#[test]
+fn quantize_int8_declares_env_alias() {
+    // Environment manipulation is unsafe in edition 2024 and forbidden in
+    // this crate, so the env wiring is asserted via clap argument metadata
+    // instead of executing a parse against process env vars.
+    let command = Config::command();
+
+    let arg = command
+        .get_arguments()
+        .find(|arg| arg.get_id() == "quantize_int8")
+        .expect("--quantize-int8 argument must exist");
+
+    assert_eq!(
+        arg.get_env().map(std::ffi::OsStr::to_string_lossy),
+        Some(std::borrow::Cow::Borrowed("QUANTIZE_INT8"))
+    );
+    // The env value is parsed by the implied bool value parser, so
+    // QUANTIZE_INT8=false and QUANTIZE_INT8=true both parse cleanly.
+    assert_eq!(
+        arg.get_default_values()
+            .first()
+            .map(|v| v.to_string_lossy()),
+        Some(std::borrow::Cow::Borrowed("false"))
     );
 }
