@@ -135,6 +135,7 @@ async fn root_embed_without_qualifier_serves_default_model() {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 

@@ -41,16 +41,29 @@ impl LoadedModel {
     ///
     /// `explicit_max_input_length` is the operator-configured global limit;
     /// when `None`, the limit resolves from the model's own configuration.
+    /// When `quantize_int8` is set, the model's embedding table is quantized
+    /// to int8 at load time (see [`EmbeddingModel::load`]).
     ///
     /// # Errors
     ///
     /// Returns an error if the model cannot be loaded from the given path, or
     /// if the resolved `max_input_length` is zero (a zero token limit cannot
     /// produce embeddings).
-    pub fn load(path: &str, explicit_max_input_length: Option<usize>) -> anyhow::Result<Self> {
+    pub fn load(
+        path: &str,
+        explicit_max_input_length: Option<usize>,
+        quantize_int8: bool,
+    ) -> anyhow::Result<Self> {
         let model_id = derive_model_id(path);
-        let model = Arc::new(EmbeddingModel::load(path)?);
+        let model = Arc::new(EmbeddingModel::load(path, quantize_int8)?);
         let embedding_dimension = model.dimension();
+
+        if quantize_int8 {
+            tracing::info!(
+                model = %model_id,
+                "quantized model embeddings to int8 (~4x memory reduction; outputs may differ slightly from full precision)"
+            );
+        }
 
         let model_max = model.max_length();
         let max_input_length = resolve_max_input_length(explicit_max_input_length, model_max);
@@ -131,7 +144,8 @@ impl ModelRegistry {
     ///
     /// `explicit_max_input_length` is the operator-configured global token
     /// limit; when `None`, each model's limit resolves from its own
-    /// configuration (see [`LoadedModel::load`]).
+    /// configuration (see [`LoadedModel::load`]). When `quantize_int8` is
+    /// set, every model's embedding table is quantized to int8 at load time.
     ///
     /// # Errors
     ///
@@ -142,6 +156,7 @@ impl ModelRegistry {
         default_model_id: Option<String>,
         explicit_max_input_length: Option<usize>,
         model_alias: &[(String, String)],
+        quantize_int8: bool,
     ) -> anyhow::Result<Self> {
         if model_paths.is_empty() {
             return Err(anyhow::anyhow!("at least one model must be configured"));
@@ -158,7 +173,7 @@ impl ModelRegistry {
                     s.spawn(move || {
                         (
                             path.clone(),
-                            LoadedModel::load(&path, explicit_max_input_length),
+                            LoadedModel::load(&path, explicit_max_input_length, quantize_int8),
                         )
                     })
                 })

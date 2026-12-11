@@ -27,6 +27,7 @@ impl AppState {
             default_model,
             config.max_input_length,
             &config.model_alias,
+            config.quantize_int8,
         )?;
 
         Ok(Arc::new(Self {

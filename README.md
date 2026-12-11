@@ -84,6 +84,7 @@ All configuration is passed as command-line arguments:
 | `--api-key` | none | Enables Bearer token authentication |
 | `--max-batch-size` | `256` | Maximum inputs per request |
 | `--max-input-length` | *(unset → per model)* | Maximum tokens per input; when unset each model uses its own `config.json` `max_length` (fallback `512`) |
+| `--quantize-int8` | `false` | Quantize model embeddings to int8 at load time (`QUANTIZE_INT8` env); about 4x less memory, outputs close to but not bit-identical with full precision |
 | `--log-level` | `info` | Log level |
 | `--request-timeout-seconds` | `30` | Per-request timeout |
 | `--tls-cert` / `--tls-key` | none | PEM certificate and matching private key file paths; providing both enables HTTPS on the same port (single listener) |
