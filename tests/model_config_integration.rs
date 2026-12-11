@@ -160,7 +160,7 @@ fn zero_max_length_is_rejected_at_model_load() {
 
     // Without an override, the model-declared zero limit is rejected with an
     // error naming the model and the limit.
-    let err = model2vec_serve::model::LoadedModel::load(&fixture, None).unwrap_err();
+    let err = model2vec_serve::model::LoadedModel::load(&fixture, None, false).unwrap_err();
     let message = err.to_string();
     assert!(
         message.contains("model-0"),
@@ -172,6 +172,6 @@ fn zero_max_length_is_rejected_at_model_load() {
     );
 
     // A positive explicit override still wins over the declared zero limit.
-    let loaded = model2vec_serve::model::LoadedModel::load(&fixture, Some(128)).unwrap();
+    let loaded = model2vec_serve::model::LoadedModel::load(&fixture, Some(128), false).unwrap();
     assert_eq!(loaded.max_input_length, 128);
 }

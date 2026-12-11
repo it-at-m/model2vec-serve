@@ -28,6 +28,7 @@ services:
       - MODEL_ALIAS
       - MAX_BATCH_SIZE
       - MAX_INPUT_LENGTH
+      - QUANTIZE_INT8
       - LOG_LEVEL
       - REQUEST_TIMEOUT_SECONDS
     ports:
