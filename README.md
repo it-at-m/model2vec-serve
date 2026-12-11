@@ -111,6 +111,20 @@ starting points:
 | `minishlab/blink-8M` | ~31 MB | English-only deployments at minimal footprint |
 | `minishlab/potion-code-16M-v2` | ~33 MB | Source code (Python, Java, JavaScript, Go, PHP, Ruby) |
 
+The blink series is also available in int8-quantized form — [4x smaller](https://huggingface.co/collections/minishlab/blink-int8) than the models above, at almost the same quality:
+
+| Model | Footprint | Base model |
+|-------|-----------|------------|
+| `minishlab/blink-multilingual-64M-int8` | ~64 MB | [`minishlab/blink-multilingual-64M`](https://huggingface.co/minishlab/blink-multilingual-64M) |
+| `minishlab/blink-8M-int8` | ~8 MB | [`minishlab/blink-8M`](https://huggingface.co/minishlab/blink-8M) |
+
+int8 repositories are a drop-in alternative: they load like any other model id
+with zero configuration, and use ~4x less resident memory. Quantization scores
+almost identical to the float32 models — the benchmarks on the model cards are
+for the float32 variants. See the full
+[blink int8 collection](https://huggingface.co/collections/minishlab/blink-int8)
+(including `minishlab/blink-code-16M-int8` for source code) for all variants.
+
 Models load from the Hugging Face Hub at startup, or from a local path for
 air-gapped setups.
 
