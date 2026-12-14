@@ -95,8 +95,13 @@ pub struct TlsSetup {
 ///
 /// Returns [`TlsError`] for every failure mode in the configuration
 /// contract's startup error matrix (E2, E3, E4, E5).
+///
+/// # Panics
+///
+/// Panics if the aws-lc-rs provider does not support the default protocol
+/// versions, which cannot happen: it implements both TLS 1.2 and TLS 1.3.
 pub fn load(cert_path: &Path, key_path: &Path) -> Result<TlsSetup, TlsError> {
-    install_crypto_provider();
+    let provider = crypto_provider();
 
     let cert_bytes = read_file("certificate", cert_path)?;
     let key_bytes = read_file("private key", key_path)?;
@@ -124,7 +129,11 @@ pub fn load(cert_path: &Path, key_path: &Path) -> Result<TlsSetup, TlsError> {
         expected: "private key",
     })?;
 
-    let server_config = ServerConfig::builder()
+    let server_config = ServerConfig::builder_with_provider(provider.into())
+        .with_safe_default_protocol_versions()
+        // The aws-lc-rs provider supports TLS 1.2 and 1.3, so the safe-default
+        // version set always applies and this error is unreachable.
+        .expect("aws-lc-rs provider supports the default protocol versions")
         .with_no_client_auth()
         .with_single_cert(certs, key)
         .map_err(|_| TlsError::Mismatch {
@@ -216,10 +225,14 @@ fn log_startup(cert_path: &Path, metadata: &CertMetadata) {
     );
 }
 
-/// Install the process-default crypto provider once.
+/// Build the aws-lc-rs crypto provider and install it as the process default.
 ///
-/// A failure means a provider is already installed (for example by another
-/// component), which is acceptable.
-fn install_crypto_provider() {
-    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+/// An install failure means a provider is already installed (for example by
+/// another component), which is acceptable. The provider is returned so the
+/// server configuration uses it explicitly instead of relying on the
+/// process default.
+fn crypto_provider() -> rustls::crypto::CryptoProvider {
+    let provider = rustls::crypto::aws_lc_rs::default_provider();
+    let _ = provider.clone().install_default();
+    provider
 }
