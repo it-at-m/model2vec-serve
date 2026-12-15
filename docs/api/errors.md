@@ -20,6 +20,7 @@ All error responses share a single JSON body shape.
 | `401` | `unauthorized` | API key missing, malformed, or incorrect |
 | `403` | `forbidden` | API key valid but request not permitted |
 | `404` | `not_found` | Requested endpoint does not exist |
+| `413` | `payload_too_large` | Request body exceeds the size limit |
 | `422` | `unprocessable_entity` | Malformed JSON or invalid field type |
 | `429` | `rate_limited` | Request rejected due to rate limiting |
 | `500` | `internal_error` | Unexpected server-side failure |
