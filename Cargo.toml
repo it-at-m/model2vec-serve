@@ -1,6 +1,6 @@
 [package]
 name = "model2vec-serve"
-version = "0.7.0"
+version = "0.7.2"
 edition = "2024"
 # MSRV tracks the stable toolchain used by CI, the Docker builder, and
 # release tooling (this is an application, not a published library). A
@@ -40,12 +40,12 @@ path = "src/main.rs"
 [dependencies]
 anyhow = "1"
 axum = "0.8"
-axum-server = { version = "0.8", features = ["tls-rustls"] }
+axum-server = { version = "0.9", features = ["tls-rustls"] }
 base64 = "0.23"
 clap = { version = "4", features = ["derive", "env"] }
-metrics = "0.24"
-metrics-exporter-prometheus = "0.18"
-model2vec-rs = "0.4"
+metrics = "0.25"
+metrics-exporter-prometheus = "0.19"
+model2vec-rs = "0.6"
 rustls = "0.23"
 rustls-pki-types = "1"
 serde = { version = "1", features = ["derive"] }
@@ -65,8 +65,8 @@ tracing-subscriber = { version = "0.3", features = [
     "env-filter",
     "fmt",
 ] }
-utoipa = { version = "5", features = ["axum_extras"] }
-utoipa-scalar = { version = "0.3", features = ["axum"] }
+utoipa = { version = "6", features = ["axum_extras"] }
+utoipa-scalar = { version = "0.4", features = ["axum"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 x509-parser = "0.18"
 

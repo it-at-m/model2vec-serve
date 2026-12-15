@@ -6,8 +6,42 @@ use crate::{
     state::AppState,
     telemetry::RequestModelId,
 };
-use axum::{Extension, Json, extract::Path, extract::RawQuery, extract::State};
+use axum::{
+    Extension, Json,
+    extract::{Path, RawQuery, State, rejection::JsonRejection},
+    http::StatusCode,
+};
 use std::sync::Arc;
+
+/// Unwrap the JSON body of a TEI embed request, converting an Axum
+/// [`JsonRejection`] into the standard JSON error envelope before request
+/// handling proceeds.
+///
+/// The buffering rejection keeps its own status: a body that exceeds the
+/// request size limit is still reported as `413 Payload Too Large` instead of
+/// the blanket `400 invalid_request`, so clients can distinguish a
+/// payload-size failure from a malformed request. Every other rejection
+/// (e.g. a wrong-typed `normalize` value) maps to `400 invalid_request`.
+///
+/// # Errors
+///
+/// Returns [`AppError::PayloadTooLarge`] when the body exceeds the request
+/// size limit and [`AppError::BadRequest`] when the body cannot be
+/// deserialized into [`TeiEmbedRequest`].
+fn extract_tei_request(
+    request: Result<Json<TeiEmbedRequest>, JsonRejection>,
+) -> Result<TeiEmbedRequest, AppError> {
+    let Json(request) = request.map_err(|rejection| match rejection {
+        // Preserve the buffering rejection status (413 for an oversized body).
+        JsonRejection::BytesRejection(rejection)
+            if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE =>
+        {
+            AppError::PayloadTooLarge(rejection.body_text())
+        }
+        rejection => AppError::BadRequest(rejection.body_text()),
+    })?;
+    Ok(request)
+}
 
 /// Reject requests carrying the retired `model` query parameter.
 ///
@@ -63,9 +97,10 @@ fn validate_tei_request(state: &AppState, request: &TeiEmbedRequest) -> Result<(
 ///
 /// # Errors
 ///
-/// Returns `AppError::BadRequest` for invalid input, `AppError::Unauthorized`
-/// when authentication is enabled and fails, or `AppError::Internal` if model
-/// inference fails.
+/// Returns `AppError::BadRequest` for invalid input,
+/// `AppError::PayloadTooLarge` when the body exceeds the size limit,
+/// `AppError::Unauthorized` when authentication is enabled and fails, or
+/// `AppError::Internal` if model inference fails.
 #[utoipa::path(
     post,
     path = "/embed",
@@ -75,6 +110,7 @@ fn validate_tei_request(state: &AppState, request: &TeiEmbedRequest) -> Result<(
         (status = 200, description = "Embeddings generated", body = Vec<Vec<f32>>),
         (status = 400, description = "Invalid request or retired model qualifier", body = ErrorResponse),
         (status = 401, description = "Unauthorized", body = ErrorResponse),
+        (status = 413, description = "Request body exceeds the size limit", body = ErrorResponse),
         (status = 500, description = "Model inference error", body = ErrorResponse)
     )
 )]
@@ -82,16 +118,20 @@ pub async fn tei_embed(
     State(state): State<Arc<AppState>>,
     Extension(model_id_ext): Extension<RequestModelId>,
     RawQuery(raw_query): RawQuery,
-    Json(request): Json<TeiEmbedRequest>,
+    request: Result<Json<TeiEmbedRequest>, JsonRejection>,
 ) -> Result<Json<Vec<Vec<f32>>>, AppError> {
+    let request = extract_tei_request(request)?;
     reject_retired_model_qualifier(raw_query.as_deref())?;
     validate_tei_request(&state, &request)?;
 
     let loaded = state.registry.resolve(None)?;
     let inputs = request.inputs.as_strings();
-    let embeddings = loaded
-        .model
-        .encode(&inputs, loaded.max_input_length, inputs.len());
+    let embeddings = loaded.model.encode(
+        &inputs,
+        loaded.max_input_length,
+        inputs.len(),
+        request.normalize,
+    );
 
     model_id_ext.set(loaded.model_id.clone());
 
@@ -108,6 +148,7 @@ pub async fn tei_embed(
 ///
 /// Returns `AppError::ModelRouteNotFound` when no loaded model matches the
 /// path identifier, `AppError::BadRequest` for invalid input,
+/// `AppError::PayloadTooLarge` when the body exceeds the size limit,
 /// `AppError::Unauthorized` when authentication is enabled and fails, or
 /// `AppError::Internal` if model inference fails.
 #[utoipa::path(
@@ -123,6 +164,7 @@ pub async fn tei_embed(
         (status = 400, description = "Invalid request or retired model qualifier", body = ErrorResponse),
         (status = 401, description = "Unauthorized", body = ErrorResponse),
         (status = 404, description = "Unknown model path", body = ErrorResponse),
+        (status = 413, description = "Request body exceeds the size limit", body = ErrorResponse),
         (status = 500, description = "Model inference error", body = ErrorResponse)
     )
 )]
@@ -131,8 +173,9 @@ pub async fn tei_per_model_embed(
     Extension(model_id_ext): Extension<RequestModelId>,
     Path(path_id): Path<String>,
     RawQuery(raw_query): RawQuery,
-    Json(request): Json<TeiEmbedRequest>,
+    request: Result<Json<TeiEmbedRequest>, JsonRejection>,
 ) -> Result<Json<Vec<Vec<f32>>>, AppError> {
+    let request = extract_tei_request(request)?;
     reject_retired_model_qualifier(raw_query.as_deref())?;
     validate_tei_request(&state, &request)?;
 
@@ -142,9 +185,12 @@ pub async fn tei_per_model_embed(
         .ok_or_else(|| AppError::ModelRouteNotFound(path_id.clone()))?;
 
     let inputs = request.inputs.as_strings();
-    let embeddings = loaded
-        .model
-        .encode(&inputs, loaded.max_input_length, inputs.len());
+    let embeddings = loaded.model.encode(
+        &inputs,
+        loaded.max_input_length,
+        inputs.len(),
+        request.normalize,
+    );
 
     model_id_ext.set(loaded.model_id.clone());
 
@@ -177,6 +223,7 @@ pub async fn tei_info(
         max_input_length: loaded.max_input_length,
         embedding_dimension: loaded.embedding_dimension,
         pooling: loaded.pooling,
+        normalize: loaded.model.normalize(),
     }))
 }
 
@@ -224,5 +271,6 @@ pub async fn tei_per_model_info(
         max_input_length: loaded.max_input_length,
         embedding_dimension: loaded.embedding_dimension,
         pooling: loaded.pooling,
+        normalize: loaded.model.normalize(),
     }))
 }

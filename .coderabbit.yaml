@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  profile: "chill"
+  review_status: true
+  path_filters:
+    # Spec-kit tooling (.specify/scripts/) is vendored from the upstream
+    # spec-kit repository; review changes there, not per PR.
+    - "!**/.specify/scripts/**"
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
