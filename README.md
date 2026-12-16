@@ -118,8 +118,8 @@ Any static model2vec model from the
 [minishlab Hugging Face org](https://huggingface.co/minishlab) works. Good
 starting points:
 
-| Model | Footprint | Best for |
-|-------|-----------|----------|
+| Model | Download | Best for |
+|-------|----------|----------|
 | `minishlab/blink-multilingual-64M` | ~256 MB | Default — 100+ languages, strongest multilingual quality |
 | `minishlab/blink-8M` | ~31 MB | English-only deployments at minimal footprint |
 | `minishlab/blink-code-16M` | ~64 MB | Source code (Go, Java, JavaScript, PHP, Python, Ruby) |
@@ -148,6 +148,14 @@ almost identical to the float32 models — the benchmarks on the model cards are
 for the float32 variants. See the full
 [blink int8 collection](https://huggingface.co/collections/minishlab/blink-int8)
 (including `minishlab/blink-code-16M-int8` for source code) for all variants.
+
+Download size ≠ resident memory: models are fully loaded at startup, and
+FP16 models (like `potion-code-16M-v2`) are converted to F32, roughly
+doubling their memory footprint.
+
+See the
+[model guide](https://it-at-m.github.io/model2vec-serve/models) for the full
+catalog, benchmarks, and a detailed choosing guide.
 
 Models load from the Hugging Face Hub at startup, or from a local path for
 air-gapped setups.
