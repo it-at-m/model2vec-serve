@@ -88,8 +88,9 @@ with a long track record. They remain fully supported.
 Notes:
 
 - `potion-code-16M-v2` is superseded by `blink-code-16M`, which is the same
-  size and better on every reported benchmark (CoIR 46.82 vs the 39.08 the
-  potion card reports). It remains a solid choice for existing setups. It is
+  size and better on every reported benchmark (CoIR 46.82 vs 40.67 uncapped;
+  the potion card reports 39.08 under its tokenizer's 512-token cap). It
+  remains a solid choice for existing setups. It is
   published in FP16, so resident memory is ~65 MB (see
   [download vs. memory](#quick-recommendation)).
 - `potion-retrieval-32M` is the pick for English retrieval workloads when you
