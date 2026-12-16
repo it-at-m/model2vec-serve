@@ -46,6 +46,7 @@ async fn two_models_load_and_embed() {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
@@ -102,6 +103,7 @@ async fn partial_failure_keeps_healthy_model_ready() {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
@@ -148,6 +150,7 @@ async fn first_configured_failure_falls_back_to_first_loaded_default() {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
@@ -217,6 +220,7 @@ async fn path_identifiers_are_derived_per_model() {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
@@ -272,6 +276,7 @@ async fn alias_overrides_path_identifier() {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
@@ -318,6 +323,7 @@ async fn duplicate_path_identifier_aborts_startup() {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
@@ -368,6 +374,7 @@ async fn three_models_reachable_via_own_paths() {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
@@ -452,6 +459,7 @@ async fn per_model_paths_are_isolated() {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
@@ -498,6 +506,7 @@ async fn unmatched_alias_key_aborts_startup() {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
@@ -535,6 +544,7 @@ async fn multiple_aliases_for_one_model_abort_startup() {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
@@ -574,6 +584,7 @@ async fn each_model_info_reports_its_own_metadata() {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
@@ -667,6 +678,7 @@ async fn alias_path_info_reports_canonical_id() {
         log_level: "warn".to_string(),
         request_timeout_seconds: 30,
         tls_cert: None,
+        quantize_int8: false,
         tls_key: None,
     };
 
