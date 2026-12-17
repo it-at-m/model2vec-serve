@@ -31,9 +31,16 @@ pub enum AppError {
     #[error("model not found: {0}")]
     ModelNotFound(String),
 
-    /// The model addressed by a per-model route path does not exist.
-    #[error("no model is served at '/tei/{0}'")]
+    /// The model addressed by a per-model route path does not exist. The
+    /// payload is the request path of the route (e.g. `/tei/{id}` or
+    /// `/sparse/{id}`).
+    #[error("no model is served at '{0}'")]
     ModelRouteNotFound(String),
+
+    /// The addressed model is loaded but its kind (dense or sparse) does not
+    /// match the endpoint family.
+    #[error("unsupported model type: {0}")]
+    UnsupportedModelKind(String),
 
     /// An unexpected internal failure occurred.
     #[error("internal server error")]
@@ -55,6 +62,9 @@ impl IntoResponse for AppError {
             AppError::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized"),
             AppError::ModelNotFound(_) => (StatusCode::BAD_REQUEST, "model_not_found"),
             AppError::ModelRouteNotFound(_) => (StatusCode::NOT_FOUND, "not_found"),
+            AppError::UnsupportedModelKind(_) => {
+                (StatusCode::BAD_REQUEST, "unsupported_model_type")
+            }
             AppError::ModelError(_) | AppError::Internal => {
                 (StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
             }

@@ -26,10 +26,15 @@ overhead of a large inference framework.
 | `/v1/embeddings` | `POST` | OpenAI-compatible embeddings |
 | `/embed` | `POST` | TEI-compatible embeddings |
 | `/info` | `GET` | TEI-compatible model information |
+| `/sparse/encode` | `POST` | Sparse retrieval encoding (shimmer-style models) |
+| `/sparse/info` | `GET` | Sparse model metadata |
 | `/health` | `GET` | Health / readiness probe |
 | `/ready` | `GET` | Kubernetes readiness alias |
 | `/metrics` | `GET` | Prometheus metrics |
 | `/docs` | `GET` | Interactive OpenAPI (Scalar) UI |
+
+Per-model variants (`/tei/{model_id}/...`, `/sparse/{model_id}/...`) address a
+specific loaded model by its path identifier.
 
 ## Typical use cases
 

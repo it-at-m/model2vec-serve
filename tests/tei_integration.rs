@@ -140,7 +140,7 @@ async fn root_embed_without_qualifier_serves_default_model() {
     };
 
     let state = AppState::new(config, metrics_handle()).expect("failed to load models");
-    let expected_dimension = state.registry.resolve(None).unwrap().embedding_dimension;
+    let (_, expected_dimension, _) = state.registry.resolve(None).unwrap().as_dense().unwrap();
 
     let app = app(state);
     let response = app

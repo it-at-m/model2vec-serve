@@ -83,9 +83,10 @@ fn bench_embeddings(c: &mut Criterion) {
                 .registry
                 .get_by_path(&path_id)
                 .expect("per-model path identifier must resolve to a loaded model");
-            let result = loaded
-                .model
-                .encode(&inputs, loaded.max_input_length, inputs.len(), None);
+            let (model, _, _) = loaded
+                .as_dense()
+                .expect("bench fixture loads a dense model");
+            let result = model.encode(&inputs, loaded.max_input_length, inputs.len(), None);
             assert_eq!(result.len(), inputs.len());
         });
     });

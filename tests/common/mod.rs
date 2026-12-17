@@ -12,7 +12,10 @@ use std::sync::{Arc, OnceLock};
 use tempfile::TempDir;
 use time::OffsetDateTime;
 
+// Fixture identifiers in `namespace/repo` form; the guaranteed `/` keeps the
+// `split_once('/')` calls in the download helpers below infallible.
 const TEST_MODEL: &str = "minishlab/potion-base-2M";
+const TEST_SPARSE_MODEL: &str = "minishlab/shimmer";
 
 static METRICS: OnceLock<Arc<PrometheusHandle>> = OnceLock::new();
 
@@ -43,6 +46,60 @@ pub fn model_dir() -> String {
     snapshot_dir.to_string_lossy().to_string()
 }
 
+/// Download a small sparse retrieval model fixture and return its local
+/// directory path.
+///
+/// The download runs at most once per test process; parallel callers wait for
+/// the first download instead of racing on the hf-hub cache lock.
+pub fn sparse_model_dir() -> String {
+    static SPARSE_MODEL: OnceLock<String> = OnceLock::new();
+    SPARSE_MODEL
+        .get_or_init(|| {
+            let client = HFClientSync::new().expect("hf-hub API init failed");
+            let (namespace, repo) = TEST_SPARSE_MODEL
+                .split_once('/')
+                .expect("TEST_SPARSE_MODEL must be in namespace/repo format");
+
+            let snapshot_dir = client
+                .model(namespace, repo)
+                .snapshot_download()
+                .allow_patterns(vec![
+                    "config.json".to_string(),
+                    "tokenizer.json".to_string(),
+                    "model.safetensors".to_string(),
+                ])
+                .send()
+                .expect("failed to download sparse model snapshot");
+
+            snapshot_dir.to_string_lossy().to_string()
+        })
+        .clone()
+}
+
+/// Return a copy of the sparse model fixture under a distinct directory name,
+/// so the derived model id (and path identifier) is predictable.
+///
+/// Returns the model path and the temporary directory backing it; callers
+/// keep the `TempDir` alive for the test's lifetime, and the directory is
+/// removed when the guard is dropped (mirroring [`model_dir_with_max_length`]).
+pub fn named_sparse_model_dir(name: &str) -> (String, TempDir) {
+    let source = sparse_model_dir();
+    let dir = tempfile::tempdir().expect("failed to create temp dir");
+    let copy_dir = dir.path().join(name);
+    std::fs::create_dir_all(&copy_dir).expect("failed to create sparse model dir");
+
+    for entry in std::fs::read_dir(&source).expect("failed to read sparse model dir") {
+        let entry = entry.expect("failed to read dir entry");
+        let src = entry.path();
+        if src.is_file() {
+            let dst = copy_dir.join(src.file_name().expect("missing file name"));
+            std::fs::copy(&src, &dst).expect("failed to copy sparse model file");
+        }
+    }
+
+    (copy_dir.to_string_lossy().to_string(), dir)
+}
+
 /// Build a default test configuration pointing at the cached model.
 pub fn test_config(api_key: Option<String>) -> Config {
     let model = model_dir();
@@ -68,6 +125,34 @@ pub fn test_config(api_key: Option<String>) -> Config {
 pub async fn test_app(api_key: Option<String>) -> axum::Router {
     let config = test_config(api_key);
     let state = AppState::new(config, metrics_handle()).expect("failed to load model");
+    app(state)
+}
+
+/// Build a test configuration serving only the sparse fixture model.
+pub fn test_config_sparse(api_key: Option<String>) -> Config {
+    let model = sparse_model_dir();
+    Config {
+        host: "127.0.0.1".to_string(),
+        port: 0,
+        models: vec![model.clone()],
+        default_model: Some(model),
+        model_owner: "minishlab".to_string(),
+        model_alias: Vec::new(),
+        api_key,
+        max_batch_size: 32,
+        max_input_length: Some(512),
+        log_level: "warn".to_string(),
+        request_timeout_seconds: 30,
+        tls_cert: None,
+        quantize_int8: false,
+        tls_key: None,
+    }
+}
+
+/// Create an axum app for testing that serves only the sparse fixture model.
+pub async fn test_app_sparse(api_key: Option<String>) -> axum::Router {
+    let config = test_config_sparse(api_key);
+    let state = AppState::new(config, metrics_handle()).expect("failed to load sparse model");
     app(state)
 }
 

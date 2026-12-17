@@ -9,6 +9,9 @@ models.
 - OpenAI-compatible `POST /v1/embeddings` and `GET /v1/models`
 - TEI-compatible `POST /embed` and `GET /info`, plus per-model
   `POST /tei/{model_id}/embed` and `GET /tei/{model_id}/info`
+- Sparse retrieval support for shimmer-style models (e.g.
+  `minishlab/shimmer`) via `POST /sparse/encode` and `GET /sparse/info`,
+  serving CSR sparse vectors for document and query encoding
 - Optional API key authentication
 - Health (`/health`, `/ready`) and metrics (`/metrics`) endpoints
 - Interactive OpenAPI documentation at `/docs`
