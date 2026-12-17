@@ -67,15 +67,20 @@ main.rs
   └── axum::serve              # bind TCP and serve requests
 ```
 
-Models are loaded concurrently at startup. If no configured model can be loaded,
-the process exits. Once `AppState` is ready, all request handlers share it
-through an `Arc<AppState>`.
+Models are loaded concurrently at startup. Each configured model is loaded as
+a dense static embedding model first; when that fails, it is loaded as a
+sparse retrieval model (shimmer-style), and the kind decides which endpoint
+family can serve it. If no configured model can be loaded, the process exits.
+Once `AppState` is ready, all request handlers share it through an
+`Arc<AppState>`.
 
 ## Router composition
 
 `src/routes/mod.rs` builds the axum router:
 
-1. Create a router for `/v1/embeddings`, `/v1/models`, `/embed`, and `/info`.
+1. Create a router for `/v1/embeddings`, `/v1/models`, `/embed`, `/info`, and
+   the sparse family (`/sparse/encode`, `/sparse/{model_id}/encode`,
+   `/sparse/info`, `/sparse/{model_id}/info`).
 2. If `api_key` is configured, wrap those routes in the Bearer-token auth layer.
 3. Add public `/health`, `/ready`, and `/metrics` routes.
 4. Mount the Scalar OpenAPI UI at `/docs`.

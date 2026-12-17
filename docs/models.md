@@ -132,6 +132,23 @@ Work through these questions in order:
    deployed at scale since 2024. You can serve both at once and compare on
    your own data before switching.
 
+## Sparse retrieval models
+
+Sparse models such as [minishlab/shimmer](https://huggingface.co/minishlab/shimmer)
+and `minishlab/shimmer-multilingual` are BM25 replacements built from static
+embeddings: instead of dense vectors they produce sparse vectors over the
+tokenizer vocabulary, with different weighting for documents and queries.
+
+- Sparse models are detected automatically at startup — no extra flag. A model
+  that is not a dense embedding model is loaded as a sparse retrieval model.
+- They are served by the dedicated [sparse endpoints](./api/sparse)
+  (`POST /sparse/encode`, `GET /sparse/info`, plus per-model variants); dense
+  endpoints reject them with `400 unsupported_model_type` and vice versa.
+- Sparse and dense models can run side by side in one process; each is addressed
+  by its own endpoint family.
+- `--quantize-int8` does not apply to sparse models (their codes are already
+  compact, ~851 KB for shimmer).
+
 ## Serving multiple models
 
 Pass `--model` repeatedly (or `MODEL` as a comma-separated list). The first
@@ -156,6 +173,9 @@ the per-model paths `/tei/{model_id}/embed` and `/tei/{model_id}/info`. See
   `model_id`, `max_input_length`, `embedding_dimension`, pooling mode, and
   `normalize` (whether the model L2-normalizes its embeddings by default).
   To inspect a different loaded model, use `GET /tei/{model_id}/info`.
+  Sparse models are rejected here; use `GET /sparse/info` (or
+  `GET /sparse/{model_id}/info`) for their vocabulary dimension and encoding
+  parameters instead.
 - `GET /v1/models` (OpenAI-style) lists every loaded model with `id`,
   `object`, `created`, and `owned_by`. It deliberately carries no embedding
   dimensions or input limits — use the TEI info endpoints for those.

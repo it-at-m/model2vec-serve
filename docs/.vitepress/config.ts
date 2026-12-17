@@ -39,6 +39,7 @@ export default defineConfig({
         items: [
           { text: 'OpenAI Embeddings', link: '/api/openai' },
           { text: 'TEI Compatibility', link: '/api/tei' },
+          { text: 'Sparse Retrieval', link: '/api/sparse' },
           { text: 'Health & Metrics', link: '/api/health-and-metrics' },
           { text: 'Errors', link: '/api/errors' },
         ],

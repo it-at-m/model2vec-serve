@@ -125,8 +125,9 @@ pub async fn tei_embed(
     validate_tei_request(&state, &request)?;
 
     let loaded = state.registry.resolve(None)?;
+    let (model, _, _) = loaded.as_dense()?;
     let inputs = request.inputs.as_strings();
-    let embeddings = loaded.model.encode(
+    let embeddings = model.encode(
         &inputs,
         loaded.max_input_length,
         inputs.len(),
@@ -184,8 +185,9 @@ pub async fn tei_per_model_embed(
         .get_by_path(&path_id)
         .ok_or_else(|| AppError::ModelRouteNotFound(path_id.clone()))?;
 
+    let (model, _, _) = loaded.as_dense()?;
     let inputs = request.inputs.as_strings();
-    let embeddings = loaded.model.encode(
+    let embeddings = model.encode(
         &inputs,
         loaded.max_input_length,
         inputs.len(),
@@ -218,12 +220,13 @@ pub async fn tei_info(
 ) -> Result<Json<ModelInfo>, AppError> {
     reject_retired_model_qualifier(raw_query.as_deref())?;
     let loaded = state.registry.resolve(None)?;
+    let (model, embedding_dimension, pooling) = loaded.as_dense()?;
     Ok(Json(ModelInfo {
         model_id: loaded.model_id.clone(),
         max_input_length: loaded.max_input_length,
-        embedding_dimension: loaded.embedding_dimension,
-        pooling: loaded.pooling,
-        normalize: loaded.model.normalize(),
+        embedding_dimension,
+        pooling,
+        normalize: model.normalize(),
     }))
 }
 
@@ -266,11 +269,12 @@ pub async fn tei_per_model_info(
 
     model_id_ext.set(loaded.model_id.clone());
 
+    let (model, embedding_dimension, pooling) = loaded.as_dense()?;
     Ok(Json(ModelInfo {
         model_id: loaded.model_id.clone(),
         max_input_length: loaded.max_input_length,
-        embedding_dimension: loaded.embedding_dimension,
-        pooling: loaded.pooling,
-        normalize: loaded.model.normalize(),
+        embedding_dimension,
+        pooling,
+        normalize: model.normalize(),
     }))
 }

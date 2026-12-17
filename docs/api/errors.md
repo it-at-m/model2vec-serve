@@ -17,6 +17,7 @@ All error responses share a single JSON body shape.
 |-------------|--------------|---------|
 | `400` | `invalid_request` | Request body or parameters are invalid |
 | `400` | `model_not_found` | Requested model is not loaded |
+| `400` | `unsupported_model_type` | Addressed model kind (dense/sparse) does not match the endpoint family |
 | `401` | `unauthorized` | API key missing, malformed, or incorrect |
 | `403` | `forbidden` | API key valid but request not permitted |
 | `404` | `not_found` | Requested endpoint does not exist |

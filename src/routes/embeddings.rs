@@ -121,11 +121,10 @@ pub async fn create_embeddings(
         .as_deref()
         .unwrap_or_else(|| state.registry.default_model_id());
     let loaded = state.registry.resolve(Some(model_id))?;
+    let (model, _, _) = loaded.as_dense()?;
 
     let inputs = request.input.as_strings();
-    let embeddings = loaded
-        .model
-        .encode(&inputs, loaded.max_input_length, inputs.len(), normalize);
+    let embeddings = model.encode(&inputs, loaded.max_input_length, inputs.len(), normalize);
 
     let data: Vec<EmbeddingObject> = embeddings
         .into_iter()

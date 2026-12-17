@@ -4,6 +4,7 @@ pub mod dto;
 pub mod embeddings;
 pub mod health;
 pub mod metrics;
+pub mod sparse;
 pub mod tei;
 
 use crate::{
@@ -12,13 +13,18 @@ use crate::{
         dto::{
             EmbeddingObject, EmbeddingRequest, EmbeddingResponse, EmbeddingVector, ErrorResponse,
             HealthModelStatus, HealthStatus, ModelInfo, ModelsListResponse, OpenAiModelInfo,
-            TeiEmbedRequest, Usage,
+            SparseEncodeRequest, SparseEncodeResponse, SparseInfoResponse, TeiEmbedRequest, Usage,
         },
         embeddings::{
             __path_create_embeddings, __path_list_models, create_embeddings, list_models,
         },
         health::{__path_health, __path_ready, health, ready},
         metrics::{__path_metrics, metrics},
+        sparse::{
+            __path_sparse_encode, __path_sparse_info, __path_sparse_per_model_encode,
+            __path_sparse_per_model_info, sparse_encode, sparse_info, sparse_per_model_encode,
+            sparse_per_model_info,
+        },
         tei::{
             __path_tei_embed, __path_tei_info, __path_tei_per_model_embed,
             __path_tei_per_model_info, tei_embed, tei_info, tei_per_model_embed,
@@ -56,6 +62,10 @@ use utoipa_scalar::{Scalar, Servable};
         tei_per_model_embed,
         tei_info,
         tei_per_model_info,
+        sparse_encode,
+        sparse_per_model_encode,
+        sparse_info,
+        sparse_per_model_info,
         health,
         ready,
         metrics
@@ -71,6 +81,9 @@ use utoipa_scalar::{Scalar, Servable};
         ModelInfo,
         OpenAiModelInfo,
         ModelsListResponse,
+        SparseEncodeRequest,
+        SparseEncodeResponse,
+        SparseInfoResponse,
         HealthModelStatus,
         HealthStatus
     ))
@@ -94,7 +107,11 @@ pub fn app(state: Arc<AppState>) -> Router {
         .route("/embed", post(tei_embed))
         .route("/tei/{model_id}/embed", post(tei_per_model_embed))
         .route("/tei/{model_id}/info", get(tei_per_model_info))
-        .route("/info", get(tei_info));
+        .route("/info", get(tei_info))
+        .route("/sparse/encode", post(sparse_encode))
+        .route("/sparse/{model_id}/encode", post(sparse_per_model_encode))
+        .route("/sparse/info", get(sparse_info))
+        .route("/sparse/{model_id}/info", get(sparse_per_model_info));
 
     let protected = if let Some(ref key) = state.config.api_key {
         api.layer(middleware::from_fn_with_state(

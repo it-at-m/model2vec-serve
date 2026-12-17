@@ -91,10 +91,8 @@ async fn tei_embed_without_model_uses_default() {
     assert!(value[0].is_array());
 
     let default_model = state.registry.resolve(None).unwrap();
-    assert_eq!(
-        value[0].as_array().unwrap().len(),
-        default_model.embedding_dimension
-    );
+    let (_, embedding_dimension, _) = default_model.as_dense().unwrap();
+    assert_eq!(value[0].as_array().unwrap().len(), embedding_dimension);
 }
 
 #[tokio::test]
