@@ -77,7 +77,8 @@ fn validate_sparse_request(
 /// # Errors
 ///
 /// Returns [`AppError::UnsupportedModelKind`] for a dense model and
-/// [`AppError::ModelError`] if sparse encoding fails.
+/// [`AppError::ModelError`] if sparse encoding fails or produces non-finite
+/// values.
 fn encode_sparse_response(
     loaded: &LoadedModel,
     request: &SparseEncodeRequest,
@@ -90,6 +91,12 @@ fn encode_sparse_response(
         SparseMode::Query => model.encode_query(&inputs, Some(loaded.max_input_length)),
     }
     .map_err(|err| AppError::ModelError(format!("sparse encoding failed: {err}")))?;
+
+    if rows.data.iter().any(|value| !value.is_finite()) {
+        return Err(AppError::ModelError(
+            "sparse encoding produced non-finite values".to_string(),
+        ));
+    }
 
     Ok(SparseEncodeResponse {
         model_id: loaded.model_id.clone(),
@@ -131,9 +138,9 @@ pub async fn sparse_encode(
     validate_sparse_request(&state, &request)?;
 
     let loaded = state.registry.resolve(None)?;
-    let response = encode_sparse_response(loaded, &request)?;
-
     model_id_ext.set(loaded.model_id.clone());
+
+    let response = encode_sparse_response(loaded, &request)?;
 
     Ok(Json(response))
 }
@@ -180,10 +187,10 @@ pub async fn sparse_per_model_encode(
     let loaded = state
         .registry
         .get_by_path(&path_id)
-        .ok_or_else(|| AppError::ModelRouteNotFound(path_id.clone()))?;
-    let response = encode_sparse_response(loaded, &request)?;
-
+        .ok_or_else(|| AppError::ModelRouteNotFound(format!("/sparse/{path_id}")))?;
     model_id_ext.set(loaded.model_id.clone());
+
+    let response = encode_sparse_response(loaded, &request)?;
 
     Ok(Json(response))
 }
@@ -244,7 +251,7 @@ pub async fn sparse_per_model_info(
     let loaded = state
         .registry
         .get_by_path(&path_id)
-        .ok_or_else(|| AppError::ModelRouteNotFound(path_id.clone()))?;
+        .ok_or_else(|| AppError::ModelRouteNotFound(format!("/sparse/{path_id}")))?;
     sparse_info_response(loaded, &model_id_ext)
 }
 
@@ -257,10 +264,10 @@ fn sparse_info_response(
     loaded: &LoadedModel,
     model_id_ext: &RequestModelId,
 ) -> Result<Json<SparseInfoResponse>, AppError> {
+    model_id_ext.set(loaded.model_id.clone());
+
     let model = loaded.as_sparse()?;
     let params = model.params();
-
-    model_id_ext.set(loaded.model_id.clone());
 
     Ok(Json(SparseInfoResponse {
         model_id: loaded.model_id.clone(),

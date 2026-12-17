@@ -102,7 +102,7 @@ model2vec_rs::sparse::SparseConfig { max_length: Option<usize>, k1: f64,
 - **Rationale**: Keeps every existing registry invariant intact (unique path
   identifiers across kinds, single default model, unified health statuses,
   `/v1/models` lists everything). Dense call sites change minimally
-  (`loaded.as_dense().ok_or_else(...)`), and the wrong-kind rejection lives in
+  (`loaded.as_dense()?`), and the wrong-kind rejection lives in
   exactly one place per family.
 - **Alternatives considered**:
   - Two parallel registries (dense map + sparse map) — rejected: duplicates
@@ -128,8 +128,10 @@ model2vec_rs::sparse::SparseConfig { max_length: Option<usize>, k1: f64,
 ## Decision: Encoding parameters — config is authoritative, no overrides in v1
 
 - **Decision**: `k1`, `norm_coefficient`, `length_exponent`, `pool_exponent`
-  always come from the model's `config.json` (the crate exposes them via
-  `config()` for `from_pretrained` models); the request cannot override them.
+  come from the model's `config.json` (the crate exposes them via `config()`
+  for `from_pretrained` models; a missing `pool_exponent` defaults to `0.7`
+  in `model2vec-rs` 0.6.1, and the defaulted value is what encoding applies
+  and the metadata returns); the request cannot override them.
   `max_length` resolves like the dense limit: operator `--max-input-length`
   override, else model `max_length`, else the 512 service default, and is
   passed to the crate as `Some(limit)`.

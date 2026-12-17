@@ -12,8 +12,9 @@ Every loaded model has exactly one kind, fixed at load time.
 | `Sparse` | `Arc<SparseModel>` (wraps `SparseStaticModel`, `dim`, resolved config) | `/sparse/encode`, `/sparse/{model_id}/encode`, `/sparse/info`, `/sparse/{model_id}/info` |
 
 `LoadedModel` keeps `model_id` (canonical), `max_input_length` (resolved), and
-`kind`. Accessors: `as_dense() -> Option<(&EmbeddingModel, usize, &str)>`,
-`as_sparse() -> Option<&SparseModel>`, `is_sparse() -> bool`.
+`kind`. Accessors: `as_dense() ->
+Result<(&EmbeddingModel, usize, &'static str), AppError>`,
+`as_sparse() -> Result<&SparseModel, AppError>`, `is_sparse() -> bool`.
 
 ### SparseModel (load-time wrapper)
 
@@ -26,7 +27,7 @@ Wraps `model2vec_rs::sparse::SparseStaticModel` loaded via
 | k1 | `f64` | `config.json` via `SparseConfig::k1` |
 | norm_coefficient | `f64` | `config.json` via `SparseConfig::norm_coefficient` |
 | length_exponent | `f64` | `config.json` via `SparseConfig::length_exponent` |
-| pool_exponent | `f64` | `config.json` via `SparseConfig::pool_exponent` |
+| pool_exponent | `f64` | `config.json` via `SparseConfig::pool_exponent`; defaults to `0.7` in `model2vec-rs` 0.6.1 when `config.json` omits it |
 
 Loading fails if `config()` is `None` (parameters unavailable); the model is
 then recorded as failed like any unloadable model. `max_input_length` on

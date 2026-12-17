@@ -12,6 +12,8 @@ use std::sync::{Arc, OnceLock};
 use tempfile::TempDir;
 use time::OffsetDateTime;
 
+// Fixture identifiers in `namespace/repo` form; the guaranteed `/` keeps the
+// `split_once('/')` calls in the download helpers below infallible.
 const TEST_MODEL: &str = "minishlab/potion-base-2M";
 const TEST_SPARSE_MODEL: &str = "minishlab/shimmer";
 
@@ -77,14 +79,13 @@ pub fn sparse_model_dir() -> String {
 /// Return a copy of the sparse model fixture under a distinct directory name,
 /// so the derived model id (and path identifier) is predictable.
 ///
-/// The temporary directory is converted to a plain path and left for the test
-/// process to clean up, mirroring [`alt_model_dir`].
-pub fn named_sparse_model_dir(name: &str) -> String {
+/// Returns the model path and the temporary directory backing it; callers
+/// keep the `TempDir` alive for the test's lifetime, and the directory is
+/// removed when the guard is dropped (mirroring [`model_dir_with_max_length`]).
+pub fn named_sparse_model_dir(name: &str) -> (String, TempDir) {
     let source = sparse_model_dir();
-    let dir = tempfile::tempdir()
-        .expect("failed to create temp dir")
-        .keep();
-    let copy_dir = dir.join(name);
+    let dir = tempfile::tempdir().expect("failed to create temp dir");
+    let copy_dir = dir.path().join(name);
     std::fs::create_dir_all(&copy_dir).expect("failed to create sparse model dir");
 
     for entry in std::fs::read_dir(&source).expect("failed to read sparse model dir") {
@@ -96,7 +97,7 @@ pub fn named_sparse_model_dir(name: &str) -> String {
         }
     }
 
-    copy_dir.to_string_lossy().to_string()
+    (copy_dir.to_string_lossy().to_string(), dir)
 }
 
 /// Build a default test configuration pointing at the cached model.

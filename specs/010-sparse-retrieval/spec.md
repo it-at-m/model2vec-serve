@@ -52,7 +52,7 @@ confusing inference errors.
 
 **Independent Test**: With a sparse model loaded, call `/embed` and
 `/v1/embeddings` addressing it and verify `400` with the standard error body
-and a message naming `/sparse/encode`; with a dense model loaded, call
+and a message naming the `/sparse` endpoints; with a dense model loaded, call
 `/sparse/encode` addressing it and verify the mirrored error.
 
 **Acceptance Scenarios**:
@@ -114,7 +114,7 @@ described.
 - **FR-002**: `POST /sparse/encode` MUST encode inputs with the default model; `POST /sparse/{model_id}/encode` MUST encode inputs with the model addressed by the path identifier (operator alias or last path segment, per the existing convention).
 - **FR-003**: The encode request body MUST accept `inputs` (a single string or a list of strings) and an optional `mode` (`"document"` or `"query"`; default `"document"`). Empty inputs, batches above `--max-batch-size`, and unrecognized `mode` values MUST be rejected with `400 invalid_request`; oversized bodies with `413 payload_too_large`.
 - **FR-004**: The encode response MUST be a single CSR matrix covering all inputs in order: `indptr` (length `inputs + 1`), `indices` (ascending within each row), `data` (same length as `indices`), plus `model_id` (canonical), `dim` (vocabulary size), and the echoed `mode`.
-- **FR-005**: Encoding MUST apply the model's configured parameters from its `config.json` (`k1`, `norm_coefficient`, `length_exponent`, `pool_exponent`) and the resolved max input length (operator override, else model `max_length`, else the service default). Per-request parameter overrides are out of scope for v1.
+- **FR-005**: Encoding MUST apply the model's configured parameters from its `config.json` (`k1`, `norm_coefficient`, `length_exponent`, `pool_exponent`; a missing `pool_exponent` defaults to `0.7` in `model2vec-rs` 0.6.1) and the resolved max input length (operator override, else model `max_length`, else the service default). Per-request parameter overrides are out of scope for v1.
 - **FR-006**: `GET /sparse/info` and `GET /sparse/{model_id}/info` MUST return `model_id`, `max_input_length`, `dim`, `k1`, `norm_coefficient`, `length_exponent`, and `pool_exponent` for the addressed sparse model.
 - **FR-007**: Dense-serving endpoints (`/v1/embeddings`, `/embed`, `/tei/{model_id}/embed`, `/info`, `/tei/{model_id}/info`) MUST reject sparse models with `400` and error code `unsupported_model_type`, with a message naming the sparse alternative. Sparse endpoints MUST reject dense models symmetrically.
 - **FR-008**: The sparse endpoints MUST require a valid `Authorization: Bearer` header when `--api-key` is set, joining the existing protected group; `/health`, `/ready`, `/metrics` remain public.
@@ -137,7 +137,7 @@ described.
 - **SC-001**: `/sparse/encode` on a real sparse model returns a structurally valid CSR matrix for single and batch inputs (row count matches inputs, indices sorted, `data`/`indices` lengths equal, all indices below `dim`).
 - **SC-002**: The same text encoded in `document` and `query` mode produces different rows; a relevant document outscores an unrelated one for a related query under dot-product scoring.
 - **SC-003**: Every wrong-kind request tested returns `400 unsupported_model_type` with guidance to the matching family, and the dense regression suite passes unchanged (mixed-kind deployments do not alter existing behavior).
-- **SC-004**: Sparse metadata endpoints report the model's configured parameters exactly as read from `config.json`.
+- **SC-004**: Sparse metadata endpoints report the model's configured parameters as resolved from `config.json` (a missing `pool_exponent` surfaces as the `model2vec-rs` 0.6.1 default `0.7`).
 - **SC-005**: The OpenAPI docs and documentation site describe the sparse API with zero open documentation gaps found in review; `cargo fmt --check`, `cargo clippy -D warnings`, and `cargo test` pass.
 
 ## Assumptions

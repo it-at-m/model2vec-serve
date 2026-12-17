@@ -91,12 +91,14 @@ fn assert_csr_response(value: &Value, input_count: usize, expected_mode: &str) {
             .iter()
             .map(|v| v.as_u64().unwrap())
             .collect();
-        let mut sorted = row_indices.clone();
-        sorted.sort_unstable();
-        assert_eq!(
-            row_indices, sorted,
-            "row {row} indices must be strictly ascending"
-        );
+        // Strictly increasing adjacent pairs reject duplicates and descending
+        // indices; empty and singleton rows have no pairs and pass.
+        for pair in row_indices.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "row {row} indices must be strictly increasing"
+            );
+        }
         for index in &row_indices {
             assert!(*index < dim, "index {index} must be below dim {dim}");
         }
@@ -261,7 +263,7 @@ async fn sparse_encode_oversized_batch_rejected() {
 #[tokio::test]
 async fn sparse_per_model_encode_serves_addressed_model() {
     let path_id = "shimmer-fixture";
-    let model = named_sparse_model_dir(path_id);
+    let (model, _fixture) = named_sparse_model_dir(path_id);
     let app = test_app_with_models(vec![model.clone()], Some(model), None).await;
 
     let (status, value) = post_json(
@@ -310,7 +312,7 @@ async fn sparse_info_returns_metadata() {
 #[tokio::test]
 async fn sparse_per_model_info_reports_canonical_id() {
     let path_id = "shimmer-fixture";
-    let model = named_sparse_model_dir(path_id);
+    let (model, _fixture) = named_sparse_model_dir(path_id);
     let app = test_app_with_models(vec![model.clone()], Some(model), None).await;
 
     let (status, value) = get_json(app, "/sparse/shimmer-fixture/info").await;

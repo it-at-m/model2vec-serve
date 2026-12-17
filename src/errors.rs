@@ -31,8 +31,10 @@ pub enum AppError {
     #[error("model not found: {0}")]
     ModelNotFound(String),
 
-    /// The model addressed by a per-model route path does not exist.
-    #[error("no model is served at '/tei/{0}'")]
+    /// The model addressed by a per-model route path does not exist. The
+    /// payload is the request path of the route (e.g. `/tei/{id}` or
+    /// `/sparse/{id}`).
+    #[error("no model is served at '{0}'")]
     ModelRouteNotFound(String),
 
     /// The addressed model is loaded but its kind (dense or sparse) does not

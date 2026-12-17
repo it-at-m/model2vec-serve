@@ -183,7 +183,7 @@ pub async fn tei_per_model_embed(
     let loaded = state
         .registry
         .get_by_path(&path_id)
-        .ok_or_else(|| AppError::ModelRouteNotFound(path_id.clone()))?;
+        .ok_or_else(|| AppError::ModelRouteNotFound(format!("/tei/{path_id}")))?;
 
     let (model, _, _) = loaded.as_dense()?;
     let inputs = request.inputs.as_strings();
@@ -265,7 +265,7 @@ pub async fn tei_per_model_info(
     let loaded = state
         .registry
         .get_by_path(&path_id)
-        .ok_or(AppError::ModelRouteNotFound(path_id))?;
+        .ok_or_else(|| AppError::ModelRouteNotFound(format!("/tei/{path_id}")))?;
 
     model_id_ext.set(loaded.model_id.clone());
 

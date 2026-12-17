@@ -42,24 +42,26 @@ model; a dense default model yields `400 unsupported_model_type`.
   "model_id": "minishlab/shimmer",
   "dim": 76821,
   "mode": "document",
-  "indptr": [0, 12, 30],
+  "indptr": [0, 3],
   "indices": [3, 17, 42],
   "data": [0.83, 1.21, 0.4]
 }
 ```
 
-(`indices`/`data` truncated in this example.) Row `i` corresponds to input `i`:
+Row `i` corresponds to input `i`:
 columns `indices[indptr[i]..indptr[i+1]]` with values
 `data[indptr[i]..indptr[i+1]]`, indices strictly ascending per row,
 `indptr.len() == number_of_inputs + 1`. All indices are `< dim`. Values are
 non-negative.
 
-**Scoring**: `score(query_row, doc_row) = Σ data_query[j] * data_doc[j]` over
-shared column indices `j`.
+**Scoring**: `score(q, d) = Σ_j value(q, j) · value(d, j)` over the columns
+`j` present in both rows, where `value(row, j)` is the `data` entry at the
+position of `j` within that row's `indices`/`data` range.
 
 **Errors**: `400 invalid_request` (empty/oversized inputs, unrecognized
-`mode`, wrong model kind), `401 unauthorized`, `413 payload_too_large`,
-`500 internal_error`. See [errors.md](./errors.md).
+`mode`), `400 unsupported_model_type` (dense default model), `401
+unauthorized`, `413 payload_too_large`, `500 internal_error`. See
+[errors.md](./errors.md).
 
 ## `POST /sparse/{model_id}/encode`
 
@@ -89,7 +91,9 @@ Returns sparse metadata for the **default model**.
 }
 ```
 
-The parameter values are exactly the model's `config.json` values;
+The parameter values are the model's `config.json` values, except that a
+missing `pool_exponent` defaults to `0.7` in `model2vec-rs` 0.6.1 (the
+defaulted value is what encoding applies and the metadata returns);
 `max_input_length` follows the dense resolution precedence (operator override →
 model `max_length` → service default 512).
 

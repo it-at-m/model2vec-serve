@@ -134,7 +134,7 @@ async fn sparse_model_loads_with_quantize_flag() {
 
 #[tokio::test]
 async fn mixed_deployment_serves_both_kinds() {
-    let sparse = named_sparse_model_dir("shimmer-mixed");
+    let (sparse, _fixture) = named_sparse_model_dir("shimmer-mixed");
     let dense = model_dir();
     let app = test_app_with_models(vec![dense.clone(), sparse.clone()], Some(dense), None).await;
 

@@ -33,7 +33,9 @@ Encodes inputs with the configured default model, which must be a sparse model.
 - `mode` is optional: `"document"` (default) pools token codes with BM25-style
   saturation and length normalization — use it when indexing documents.
   `"query"` weights each token by the square root of its count times its own
-  code value — use it for search queries.
+  code value raised to the configured `norm_coefficient` exponent (tokens
+  whose own code value is not positive get zero weight) — use it for search
+  queries.
 
 ### Response
 
@@ -44,7 +46,7 @@ Encodes inputs with the configured default model, which must be a sparse model.
   "model_id": "minishlab/shimmer",
   "dim": 76821,
   "mode": "document",
-  "indptr": [0, 12, 30],
+  "indptr": [0, 3],
   "indices": [3, 17, 42],
   "data": [0.83, 1.21, 0.4]
 }
@@ -87,7 +89,7 @@ def row(matrix, i):
     return dict(zip(matrix["indices"][start:end], matrix["data"][start:end]))
 
 q = row(query, 0)
-scores = [sum(w * row(doc, i).get(t, 0.0) for t, w in q.items()) for i in range(2)]
+scores = [sum(w * row(documents, i).get(t, 0.0) for t, w in q.items()) for i in range(2)]
 ```
 
 ## `POST /sparse/{model_id}/encode`
@@ -116,7 +118,8 @@ Returns metadata for the default model.
 }
 ```
 
-The four encoding parameters are read from the model's `config.json` and are
+The four encoding parameters are read from the model's `config.json` (a
+missing `pool_exponent` defaults to `0.7` in `model2vec-rs` 0.6.1) and are
 always applied server-side; requests cannot override them. This guarantees
 every client scores with the semantics the model was configured for.
 
