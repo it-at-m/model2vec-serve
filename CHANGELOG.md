@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.3](https://github.com/it-at-m/model2vec-serve/compare/v0.7.2...v0.7.3) - 2026-12-17
+
+### Added
+
+- add sparse encoding endpoints and model support ([#197](https://github.com/it-at-m/model2vec-serve/pull/197))
+- optional int8 quantization of models at load time
+- X-Normalize request header on /v1/embeddings
+- *(errors)* add 413 Payload Too Large error code for oversized requests
+- per-model max_input_length, TEI normalize flag, /info metadata
+
+### Fixed
+
+- *(docs)* clarify X-Normalize header behavior and validation in API documentation
+- *(model)* reject zero max_input_length at load
+- *(tei)* reject non-boolean normalize with 400
+- *(tls)* update TLS setup to use explicit crypto provider and improve error handling
+- *(deps)* update rust dependencies ([#186](https://github.com/it-at-m/model2vec-serve/pull/186))
+- *(deps)* update rust dependencies ([#183](https://github.com/it-at-m/model2vec-serve/pull/183))
+
+### Other
+
+- Merge remote-tracking branch 'origin/main' into int8-models
+- *(deps)* lock file maintenance
+- add blink int8 model variants and int8 loading integration test
+- *(model)* use dim() and flat encoding API from model2vec-rs
+- Merge remote-tracking branch 'origin/main' into docs/model-guide
+- *(deps)* update rust dependencies
+- add CodeRabbit config excluding vendored spec-kit scripts from review
+- update migration notes for model changes and compatibility
+- *(deps)* update rust:1.100-slim docker digest to 391b75c ([#185](https://github.com/it-at-m/model2vec-serve/pull/185))
+- *(deps)* update rust:1.100-slim docker digest to 24516ae ([#181](https://github.com/it-at-m/model2vec-serve/pull/181))
+- *(deps)* update debian:trixie-slim docker digest to 8aa5a7b ([#180](https://github.com/it-at-m/model2vec-serve/pull/180))
+- mark older potion models as superseded by blink
+- add blink-code-16M as the recommended code model
+- address CodeRabbit review on model guide
+- add model catalog and choosing guide
+
 ## [0.7.2](https://github.com/it-at-m/model2vec-serve/compare/v0.7.1...v0.7.2) - 2026-11-20
 
 ### Fixed
