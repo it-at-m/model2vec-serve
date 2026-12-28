@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.4](https://github.com/it-at-m/model2vec-serve/compare/v0.7.3...v0.7.4) - 2026-12-28
+
+### Other
+
+- *(deps)* update rust dependencies ([#202](https://github.com/it-at-m/model2vec-serve/pull/202))
+- *(deps)* update rust:1.100-slim docker digest to ad7ede6 ([#201](https://github.com/it-at-m/model2vec-serve/pull/201))
+- *(deps)* update debian:trixie-slim docker digest to faa19aa ([#198](https://github.com/it-at-m/model2vec-serve/pull/198))
+- *(deps)* update rust:1.100-slim docker digest to bdf548b ([#199](https://github.com/it-at-m/model2vec-serve/pull/199))
+
 ## [0.7.3](https://github.com/it-at-m/model2vec-serve/compare/v0.7.2...v0.7.3) - 2026-12-17
 
 ### Added
